@@ -37,6 +37,8 @@ Use the integration's **Configure** option to change the selected entities.
 
 ## Sidebar panel
 
+![Friendly polar bear relaxing in a hot tub](./custom_components/arctic_spa_ai_helper/www/polar-bear.svg)
+
 The panel features a friendly cartoon polar bear and shows the current state
 and unit of your selected sensors. You can ask a specific question and add
 manually measured results that do not have sensors. Leave the question blank
