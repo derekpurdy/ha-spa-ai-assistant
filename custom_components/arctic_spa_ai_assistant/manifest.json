@@ -1,6 +1,6 @@
 {
-  "domain": "arctic_spa_ai_helper",
-  "name": "Arctic Spa AI Integration",
+  "domain": "arctic_spa_ai_assistant",
+  "name": "Arctic Spa Water Care AI Assistant",
   "codeowners": ["@derekpurdy"],
   "config_flow": true,
   "dependencies": ["ai_task", "frontend", "http", "panel_custom"],
@@ -8,5 +8,5 @@
   "integration_type": "service",
   "iot_class": "calculated",
   "single_config_entry": true,
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

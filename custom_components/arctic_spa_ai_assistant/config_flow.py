@@ -1,4 +1,4 @@
-"""Config flow for Arctic Spa AI Integration."""
+"""Config flow for Arctic Spa Water Care AI Assistant."""
 
 from typing import Any
 
@@ -58,8 +58,8 @@ def _entity_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
     )
 
 
-class ArcticSpaAIHelperConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Arctic Spa AI Integration."""
+class ArcticSpaAIAssistantConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for Arctic Spa Water Care AI Assistant."""
 
     VERSION = 1
 
@@ -84,11 +84,11 @@ class ArcticSpaAIHelperConfigFlow(ConfigFlow, domain=DOMAIN):
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """Get the options flow for this handler."""
-        return ArcticSpaAIHelperOptionsFlow(config_entry)
+        return ArcticSpaAIAssistantOptionsFlow(config_entry)
 
 
-class ArcticSpaAIHelperOptionsFlow(OptionsFlow):
-    """Handle options for Arctic Spa AI Integration."""
+class ArcticSpaAIAssistantOptionsFlow(OptionsFlow):
+    """Handle options for Arctic Spa Water Care AI Assistant."""
 
     def __init__(self, config_entry: ConfigEntry) -> None:
         """Initialize the options flow."""

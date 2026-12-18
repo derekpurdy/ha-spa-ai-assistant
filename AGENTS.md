@@ -2,12 +2,12 @@
 
 ## Purpose and structure
 
-This repository contains the `arctic_spa_ai_helper` custom Home Assistant
+This repository contains the `arctic_spa_ai_assistant` custom Home Assistant
 integration. It uses an existing AI Task entity to generate water-care guidance
 from user-selected spa sensor states, an optional user question, and manually
 entered water-test readings.
 
-- `custom_components/arctic_spa_ai_helper/manifest.json` defines the
+- `custom_components/arctic_spa_ai_assistant/manifest.json` defines the
   integration and its Home Assistant dependencies.
 - `config_flow.py` collects and edits the AI Task, pH, ORP, and optional
   additional sensor entity IDs.
@@ -56,7 +56,8 @@ entered water-test readings.
 ## Frontend behavior
 
 - Use the Home Assistant custom-panel registration and static-path APIs.
-- Render sensor values and AI responses as text, not interpolated HTML.
+- Render supported Markdown in AI responses with DOM nodes and `textContent`;
+  validate link protocols and never insert provider output as HTML.
 - Keep the panel keyboard-accessible, responsive, and styled with Home
   Assistant theme variables.
 - Show loading and error states. Do not display success when the AI service
@@ -67,9 +68,9 @@ entered water-test readings.
 ## Validation
 
 - Check Python syntax with
-  `python3 -m compileall custom_components/arctic_spa_ai_helper`.
+  `python3 -m compileall custom_components/arctic_spa_ai_assistant`.
 - Check the panel syntax with `node --check
-  custom_components/arctic_spa_ai_helper/www/panel.js` when Node.js is
+  custom_components/arctic_spa_ai_assistant/www/panel.js` when Node.js is
   available.
 - Validate JSON files and run `git diff --check`.
 - When a Home Assistant test environment is available, cover config flow,
@@ -77,8 +78,10 @@ entered water-test readings.
 
 ## Response style
 
-- Respond warmly and end user-facing replies with a friendly wish that the user
-  enjoys their time in the spa.
+- Ask the selected AI Task entity to end water-care advice with a brief,
+  friendly wish that the user enjoys their spa time, after the practical
+  guidance.
+- Do not add spa-related sign-offs to developer or maintenance replies.
 
 ## References
 

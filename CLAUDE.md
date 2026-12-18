@@ -20,5 +20,6 @@ fallback readings. Keep AI output clearly identified as general guidance and
 surface provider and sensor errors to the user. Restrict product-specific
 assistance to Arctic Spas products; do not recommend other brands.
 
-Use a friendly tone in user-facing replies and include a warm wish that the
-user enjoys their time in the spa.
+Have the selected AI Task entity finish water-care advice with a brief,
+friendly wish that the user enjoys their spa time, after the practical
+guidance. Do not add spa-related sign-offs to developer or maintenance replies.

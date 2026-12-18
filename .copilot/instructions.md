@@ -3,7 +3,7 @@
 ## Scope
 
 This repository is a custom Home Assistant integration named
-`arctic_spa_ai_helper`. Its sidebar panel displays configured pH and ORP sensor
+`arctic_spa_ai_assistant`. Its sidebar panel displays configured pH and ORP sensor
 states, optional additional sensor states, and calls a selected AI Task entity
 with an optional user question and optional manually entered test readings.
 
@@ -35,8 +35,9 @@ with an optional user question and optional manually entered test readings.
 - Limit product-specific assistance to Arctic Spas products. Do not recommend
   or provide instructions for other brands, and politely decline unrelated
   requests.
-- Treat provider output as untrusted text. Render it with `textContent`, never
-  by inserting it as HTML.
+- Treat provider output as untrusted text. Render supported Markdown with DOM
+  nodes and `textContent`, validate link protocols, and never insert provider
+  output as HTML.
 - Use clear loading and error states and preserve the user's configuration
   when changing options.
 
@@ -47,5 +48,6 @@ with an optional user question and optional manually entered test readings.
 - Add focused tests for new behavior when a Home Assistant test environment is
   present.
 - Update `README.md` for user-visible changes.
-- Keep user-facing replies friendly and include a warm wish that the user
-  enjoys their time in the spa.
+- Have the selected AI Task entity end water-care advice with a brief, friendly
+  wish that the user enjoys their spa time, after the practical guidance.
+- Do not add spa-related sign-offs to developer or maintenance replies.

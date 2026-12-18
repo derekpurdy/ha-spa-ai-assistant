@@ -1,4 +1,4 @@
-"""Persistent local conversation memory for Arctic Spa AI Integration."""
+"""Persistent local memory for Arctic Spa Water Care AI Assistant."""
 
 import asyncio
 from typing import Any
@@ -7,7 +7,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN, MAX_MEMORY_EXCHANGES, MEMORY_STORAGE_KEY
+from .const import (
+    LEGACY_MEMORY_STORAGE_KEY,
+    MAX_MEMORY_EXCHANGES,
+    MEMORY_STORAGE_KEY,
+)
 
 _EXCHANGE_FIELDS = (
     "question",
@@ -29,6 +33,13 @@ class SpaConversationMemory:
             private=True,
             atomic_writes=True,
         )
+        self._legacy_store: Store[dict[str, Any]] = Store(
+            hass,
+            1,
+            LEGACY_MEMORY_STORAGE_KEY,
+            private=True,
+            atomic_writes=True,
+        )
         self._exchanges: list[dict[str, str]] = []
         self._lock = asyncio.Lock()
         self.request_lock = asyncio.Lock()
@@ -36,6 +47,10 @@ class SpaConversationMemory:
     async def async_load(self) -> None:
         """Load and validate saved exchanges."""
         stored = await self._store.async_load()
+        migrating = False
+        if stored is None:
+            stored = await self._legacy_store.async_load()
+            migrating = stored is not None
         if stored is None:
             return
         if not isinstance(stored, dict):
@@ -56,6 +71,8 @@ class SpaConversationMemory:
             {field: exchange[field] for field in _EXCHANGE_FIELDS}
             for exchange in exchanges[-MAX_MEMORY_EXCHANGES:]
         ]
+        if migrating:
+            await self._store.async_save({"exchanges": self._exchanges})
 
     async def async_get_exchanges(self) -> list[dict[str, str]]:
         """Return a copy of the stored exchanges."""
