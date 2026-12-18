@@ -42,11 +42,18 @@ from .const import (
     PANEL_WEB_COMPONENT,
     SERVICE_CLEAR_MEMORY,
     SERVICE_GENERATE_ADVICE,
+    SERVICE_GET_LATEST_ADVICE,
 )
 from .memory import SpaConversationMemory
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PANEL_DIRECTORY = Path(__file__).parent / "www"
+PANEL_SCRIPT_PATH = PANEL_DIRECTORY / "panel.js"
+
+
+def _panel_module_version() -> int:
+    """Return the panel script modification timestamp for cache busting."""
+    return PANEL_SCRIPT_PATH.stat().st_mtime_ns
 
 
 @dataclass(slots=True)
@@ -105,7 +112,10 @@ def _format_memory(exchanges: list[dict[str, str]]) -> str:
     formatted: list[str] = []
     length = 0
     for exchange in reversed(exchanges):
+        recorded_at = exchange.get("timestamp")
+        timestamp_line = f"Recorded at (UTC): {recorded_at}\n" if recorded_at else ""
         block = (
+            f"{timestamp_line}"
             f"User request: {exchange['question']}\n"
             f"Sensor readings at that time:\n{exchange['sensor_readings']}\n"
             "Additional user-entered readings:\n"
@@ -231,13 +241,26 @@ async def _async_generate_advice_with_memory(
     if not isinstance(advice, str) or not advice.strip():
         raise HomeAssistantError("The AI Task entity returned no advice.")
 
-    await runtime.memory.async_add_exchange(
+    exchange = await runtime.memory.async_add_exchange(
         question=user_request,
         sensor_readings=current_sensor_readings,
         additional_readings=additional_readings,
         advice=advice,
     )
-    return {"advice": advice}
+    return {"advice": advice, "timestamp": exchange["timestamp"]}
+
+
+async def _async_get_latest_advice(call: ServiceCall) -> ServiceResponse:
+    """Return the most recent saved water-care exchange, if any."""
+    runtime = _get_runtime_data(call.hass)
+    latest = await runtime.memory.async_get_latest_exchange()
+    if latest is None:
+        return {"advice": "", "timestamp": "", "question": ""}
+    return {
+        "advice": latest["advice"],
+        "timestamp": latest.get("timestamp", ""),
+        "question": latest["question"],
+    }
 
 
 async def _async_clear_memory(call: ServiceCall) -> None:
@@ -273,6 +296,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     hass.services.async_register(
         DOMAIN,
+        SERVICE_GET_LATEST_ADVICE,
+        _async_get_latest_advice,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
         SERVICE_CLEAR_MEMORY,
         _async_clear_memory,
     )
@@ -285,13 +314,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     memory = SpaConversationMemory(hass)
     await memory.async_load()
 
+    panel_version = await hass.async_add_executor_job(_panel_module_version)
     await panel_custom.async_register_panel(
         hass=hass,
         frontend_url_path=PANEL_URL_PATH,
         webcomponent_name=PANEL_WEB_COMPONENT,
         sidebar_title=INTEGRATION_NAME,
         sidebar_icon="mdi:hot-tub",
-        module_url=f"{PANEL_STATIC_URL}/panel.js",
+        module_url=f"{PANEL_STATIC_URL}/panel.js?v={panel_version}",
         config={
             "ph_entity_id": config[CONF_PH_SENSOR],
             "orp_entity_id": config[CONF_ORP_SENSOR],

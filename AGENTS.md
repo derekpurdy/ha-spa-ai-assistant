@@ -39,9 +39,11 @@ and is not affiliated with Arctic Spas.
 - Display selected temperatures in the configured Celsius or Fahrenheit unit.
   Convert only recognized source units for the panel; keep original sensor
   values and units in AI request context.
-- Persist the latest 20 completed exchanges in private Home Assistant storage
-  and include recent history as context on later requests. Keep the memory
-  shared for this configured spa and provide a clear-memory control.
+- Persist the latest 20 completed exchanges (with UTC timestamps) in private
+  Home Assistant storage and include recent history as context on later
+  requests. Keep the memory shared for this configured spa, remove legacy
+  storage keys after migration and when clearing memory, and provide a
+  clear-memory control plus the read-only `get_latest_advice` service.
 - Treat past readings as historical context, not as current sensor values.
 - Surface unavailable, unknown, malformed, and non-finite sensor values as
   errors. Never substitute zero or a previous reading.
@@ -63,13 +65,25 @@ and is not affiliated with Arctic Spas.
 ## Frontend behavior
 
 - Use the Home Assistant custom-panel registration and static-path APIs.
+- Highlight configured pH and ORP readings with Home Assistant warning/error
+  theme variables and visible range/status captions when outside ideal Arctic
+  Spas targets; treat unavailable, unknown, empty, or unexpected-unit readings
+  as `Unavailable` and reflect primary sensor availability in the status pill.
+- Keep optional water temperature and setpoint cards hidden until configured.
 - Render supported Markdown in AI responses with DOM nodes and `textContent`;
-  validate link protocols and never insert provider output as HTML.
+  validate link protocols, open safe links in a new tab with
+  `rel="noopener noreferrer"`, and never insert provider output as HTML.
+- Restore the latest saved assessment (with timestamp) on panel load via
+  `get_latest_advice`, and avoid overwriting newly generated or cleared advice.
+- Skip redundant panel DOM updates when configured sensor states are unchanged.
+- Use inline confirmation (not `window.confirm`) for clearing saved memory.
 - Keep the panel keyboard-accessible, responsive, and styled with Home
   Assistant theme variables.
 - Show loading and error states. Do not display success when the AI service
   fails or returns an empty result.
 - Include accessible inputs for the optional question and manual readings.
+- Cache-bust the registered `panel.js` module URL using its modification
+  timestamp via `hass.async_add_executor_job`.
 - Remove the registered panel when the config entry unloads.
 
 ## Validation
@@ -79,6 +93,8 @@ and is not affiliated with Arctic Spas.
 - Check the panel syntax with `node --check
   custom_components/spa_ai_assistant/www/panel.js` when Node.js is
   available.
+- Run `python3 -m unittest discover -s tests -v` to verify backend memory,
+  service helpers, and static asset invariants.
 - Validate JSON files and run `git diff --check`.
 - When a Home Assistant test environment is available, cover config flow,
   entity selection, service response/error behavior, and panel registration.

@@ -69,6 +69,10 @@
         }
       }
     },
+    "get_latest_advice": {
+      "name": "Get latest saved assessment",
+      "description": "Return the most recent saved water-care assessment, timestamp, and request for this spa."
+    },
     "clear_memory": {
       "name": "Clear conversation memory",
       "description": "Delete the locally stored spa questions, readings, and AI responses."

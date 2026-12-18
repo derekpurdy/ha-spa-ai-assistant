@@ -1,0 +1,325 @@
+"""Unit tests for Spa AI Assistant backend logic and static assets."""
+
+from __future__ import annotations
+
+import asyncio
+import importlib
+import json
+import sys
+import types
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPONENT_DIR = ROOT / "custom_components" / "spa_ai_assistant"
+
+
+class _FakeHomeAssistantError(Exception):
+    """Minimal stand-in for HomeAssistantError."""
+
+
+class _FakeStore:
+    """In-memory stand-in for Home Assistant Store."""
+
+    backing: dict[str, dict] = {}
+
+    def __init__(self, hass, version, key, *, private=False, atomic_writes=False):
+        self.key = key
+        self.version = version
+        self.private = private
+        self.atomic_writes = atomic_writes
+
+    async def async_load(self):
+        data = self.backing.get(self.key)
+        return json.loads(json.dumps(data)) if data is not None else None
+
+    async def async_save(self, data):
+        self.backing[self.key] = json.loads(json.dumps(data))
+
+    async def async_remove(self):
+        self.backing.pop(self.key, None)
+
+
+class _FakeState:
+    def __init__(self, state, attributes=None):
+        self.state = state
+        self.attributes = attributes or {}
+
+
+class _FakeStates:
+    def __init__(self, initial=None):
+        self._states = dict(initial or {})
+
+    def get(self, entity_id):
+        return self._states.get(entity_id)
+
+
+class _FakeHass:
+    def __init__(self, states=None):
+        self.states = _FakeStates(states)
+        self.data = {}
+
+
+def _install_ha_stubs() -> None:
+    """Register minimal homeassistant and probatio stubs for standalone tests."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    ha = types.ModuleType("homeassistant")
+    components = types.ModuleType("homeassistant.components")
+    frontend = types.ModuleType("homeassistant.components.frontend")
+    panel_custom = types.ModuleType("homeassistant.components.panel_custom")
+    ai_task = types.ModuleType("homeassistant.components.ai_task")
+    ai_task.DOMAIN = "ai_task"
+    http = types.ModuleType("homeassistant.components.http")
+    http.StaticPathConfig = object
+    config_entries = types.ModuleType("homeassistant.config_entries")
+    config_entries.ConfigEntry = object
+    const = types.ModuleType("homeassistant.const")
+    const.STATE_UNAVAILABLE = "unavailable"
+    const.STATE_UNKNOWN = "unknown"
+    core = types.ModuleType("homeassistant.core")
+    core.HomeAssistant = object
+    core.ServiceCall = object
+    core.ServiceResponse = dict
+    core.SupportsResponse = types.SimpleNamespace(ONLY="only")
+    exceptions = types.ModuleType("homeassistant.exceptions")
+    exceptions.HomeAssistantError = _FakeHomeAssistantError
+    helpers = types.ModuleType("homeassistant.helpers")
+    cv = types.ModuleType("homeassistant.helpers.config_validation")
+    cv.config_entry_only_config_schema = lambda domain: domain
+    cv.string = str
+    helpers.config_validation = cv
+    storage = types.ModuleType("homeassistant.helpers.storage")
+    storage.Store = _FakeStore
+    typing_mod = types.ModuleType("homeassistant.helpers.typing")
+    typing_mod.ConfigType = dict
+    probatio = types.ModuleType("probatio")
+    probatio.Schema = lambda schema: schema
+    probatio.Optional = lambda key, default=None: key
+
+    modules = {
+        "homeassistant": ha,
+        "homeassistant.components": components,
+        "homeassistant.components.frontend": frontend,
+        "homeassistant.components.panel_custom": panel_custom,
+        "homeassistant.components.ai_task": ai_task,
+        "homeassistant.components.http": http,
+        "homeassistant.config_entries": config_entries,
+        "homeassistant.const": const,
+        "homeassistant.core": core,
+        "homeassistant.exceptions": exceptions,
+        "homeassistant.helpers": helpers,
+        "homeassistant.helpers.config_validation": cv,
+        "homeassistant.helpers.storage": storage,
+        "homeassistant.helpers.typing": typing_mod,
+        "probatio": probatio,
+    }
+    for name, mod in modules.items():
+        sys.modules.setdefault(name, mod)
+
+
+_install_ha_stubs()
+integration = importlib.import_module("custom_components.spa_ai_assistant")
+const_mod = importlib.import_module("custom_components.spa_ai_assistant.const")
+memory_mod = importlib.import_module("custom_components.spa_ai_assistant.memory")
+
+
+class TestSpaConversationMemory(unittest.TestCase):
+    def setUp(self):
+        _FakeStore.backing = {}
+
+    def _run(self, coro):
+        return asyncio.run(coro)
+
+    def test_legacy_migration_saves_new_and_removes_legacy_stores(self):
+        legacy_key = const_mod.LEGACY_MEMORY_STORAGE_KEYS[0]
+        _FakeStore.backing[legacy_key] = {
+            "exchanges": [
+                {
+                    "question": "Old question",
+                    "sensor_readings": "pH: 7.4",
+                    "additional_readings": "",
+                    "advice": "Old advice",
+                }
+            ]
+        }
+        memory = memory_mod.SpaConversationMemory(_FakeHass())
+        self._run(memory.async_load())
+
+        self.assertIn(const_mod.MEMORY_STORAGE_KEY, _FakeStore.backing)
+        self.assertNotIn(legacy_key, _FakeStore.backing)
+        latest = self._run(memory.async_get_latest_exchange())
+        self.assertEqual(latest["question"], "Old question")
+        self.assertNotIn("timestamp", latest)
+
+    def test_clear_removes_current_and_legacy_stores(self):
+        _FakeStore.backing[const_mod.MEMORY_STORAGE_KEY] = {"exchanges": []}
+        for legacy_key in const_mod.LEGACY_MEMORY_STORAGE_KEYS:
+            _FakeStore.backing[legacy_key] = {
+                "exchanges": [
+                    {
+                        "question": "Should not return",
+                        "sensor_readings": "pH: 7.3",
+                        "additional_readings": "",
+                        "advice": "Old",
+                    }
+                ]
+            }
+        memory = memory_mod.SpaConversationMemory(_FakeHass())
+        self._run(memory.async_clear())
+
+        self.assertEqual(_FakeStore.backing, {})
+        reloaded = memory_mod.SpaConversationMemory(_FakeHass())
+        self._run(reloaded.async_load())
+        self.assertEqual(self._run(reloaded.async_get_exchanges()), [])
+
+    def test_add_exchange_adds_timestamp_and_caps_at_max(self):
+        memory = memory_mod.SpaConversationMemory(_FakeHass())
+        for i in range(const_mod.MAX_MEMORY_EXCHANGES + 3):
+            saved = self._run(
+                memory.async_add_exchange(
+                    question=f"Q{i}",
+                    sensor_readings="pH: 7.4",
+                    additional_readings="",
+                    advice=f"A{i}",
+                    timestamp=f"2026-12-18T12:{i:02d}:00+00:00",
+                )
+            )
+            self.assertEqual(saved["timestamp"], f"2026-12-18T12:{i:02d}:00+00:00")
+
+        exchanges = self._run(memory.async_get_exchanges())
+        self.assertEqual(len(exchanges), const_mod.MAX_MEMORY_EXCHANGES)
+        self.assertEqual(exchanges[0]["question"], "Q3")
+        self.assertEqual(exchanges[-1]["question"], f"Q{const_mod.MAX_MEMORY_EXCHANGES + 2}")
+
+        auto_ts = self._run(
+            memory.async_add_exchange(
+                question="Auto timestamp",
+                sensor_readings="pH: 7.4",
+                additional_readings="",
+                advice="Check test kit",
+            )
+        )
+        self.assertTrue(auto_ts["timestamp"].endswith("+00:00"))
+
+    def test_load_rejects_malformed_storage(self):
+        _FakeStore.backing[const_mod.MEMORY_STORAGE_KEY] = {"exchanges": "bad"}
+        memory = memory_mod.SpaConversationMemory(_FakeHass())
+        with self.assertRaises(_FakeHomeAssistantError):
+            self._run(memory.async_load())
+
+
+class TestIntegrationHelpers(unittest.TestCase):
+    def setUp(self):
+        _FakeStore.backing = {}
+
+    def _run(self, coro):
+        return asyncio.run(coro)
+
+    def test_format_memory_includes_timestamp_when_present(self):
+        formatted = integration._format_memory(
+            [
+                {
+                    "question": "Older",
+                    "sensor_readings": "pH: 7.4",
+                    "additional_readings": "",
+                    "advice": "Fine",
+                },
+                {
+                    "question": "Newer",
+                    "sensor_readings": "pH: 7.5",
+                    "additional_readings": "",
+                    "advice": "Also fine",
+                    "timestamp": "2026-12-18T15:00:00+00:00",
+                },
+            ]
+        )
+        self.assertNotIn("Recorded at (UTC): None", formatted)
+        self.assertIn("Recorded at (UTC): 2026-12-18T15:00:00+00:00", formatted)
+        self.assertLess(formatted.index("Older"), formatted.index("Newer"))
+
+    def test_read_sensor_value_validation(self):
+        hass = _FakeHass(
+            {
+                "sensor.ok": _FakeState("7.38", {"unit_of_measurement": ""}),
+                "sensor.unavailable": _FakeState("unavailable"),
+                "sensor.unknown": _FakeState("unknown"),
+                "sensor.bad": _FakeState("not-a-number"),
+                "sensor.inf": _FakeState("inf"),
+                "sensor.nan": _FakeState("nan"),
+            }
+        )
+        self.assertEqual(integration._read_sensor_value(hass, "sensor.ok", "pH"), (7.38, ""))
+        for bad_id in (
+            "sensor.missing",
+            "sensor.unavailable",
+            "sensor.unknown",
+            "sensor.bad",
+            "sensor.inf",
+            "sensor.nan",
+        ):
+            with self.assertRaises(_FakeHomeAssistantError):
+                integration._read_sensor_value(hass, bad_id, "pH")
+
+    def test_get_latest_advice_service(self):
+        hass = _FakeHass()
+        memory = memory_mod.SpaConversationMemory(hass)
+        hass.data[const_mod.DOMAIN] = {
+            "entry-1": integration.RuntimeData(entry=object(), memory=memory)
+        }
+        call = types.SimpleNamespace(hass=hass)
+
+        empty = self._run(integration._async_get_latest_advice(call))
+        self.assertEqual(empty, {"advice": "", "timestamp": "", "question": ""})
+
+        self._run(
+            memory.async_add_exchange(
+                question="Assess water",
+                sensor_readings="pH: 7.38\nORP: 487 mV",
+                additional_readings="",
+                advice="Slightly low ORP.",
+                timestamp="2026-12-18T15:20:00+00:00",
+            )
+        )
+        latest = self._run(integration._async_get_latest_advice(call))
+        self.assertEqual(
+            latest,
+            {
+                "advice": "Slightly low ORP.",
+                "timestamp": "2026-12-18T15:20:00+00:00",
+                "question": "Assess water",
+            },
+        )
+
+    def test_panel_module_version_positive_int(self):
+        version = integration._panel_module_version()
+        self.assertIsInstance(version, int)
+        self.assertGreater(version, 0)
+
+
+class TestStaticAssets(unittest.TestCase):
+    def test_json_files_valid(self):
+        for path in (
+            ROOT / "hacs.json",
+            COMPONENT_DIR / "manifest.json",
+            COMPONENT_DIR / "translations" / "en.json",
+        ):
+            with path.open(encoding="utf-8") as handle:
+                json.load(handle)
+
+    def test_panel_security_and_feature_invariants(self):
+        source = (COMPONENT_DIR / "www" / "panel.js").read_text(encoding="utf-8")
+        self.assertEqual(source.count("innerHTML"), 1)
+        self.assertNotIn("window.confirm(", source)
+        self.assertIn('element.target = "_blank";', source)
+        self.assertIn('element.rel = "noopener noreferrer";', source)
+        self.assertIn("get_latest_advice", source)
+        self.assertIn("_buildReadingsSnapshot", source)
+        self.assertIn("_isEntityAvailable", source)
+        self.assertIn("READING_THRESHOLDS", source)
+        self.assertNotIn("eyebrow", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

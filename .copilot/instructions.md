@@ -19,9 +19,14 @@ affiliated with the company.
   salt ppm, or combined chlorine. If no question is supplied, request an
   assessment based on current available information.
 - Keep optional water temperature and temperature setpoint selectors in sync
-  across config flow, panel readings, and AI request context. Convert
-  recognized source temperature units for panel display only; preserve
-  original sensor values and units in AI request context.
+  across config flow, panel readings, and AI request context; keep those cards
+  hidden on the panel until configured. Convert recognized source temperature
+  units for panel display only; preserve original sensor values and units in
+  AI request context.
+- Color pH and ORP cards with Home Assistant warning/error theme variables and
+  show range/status captions when readings fall outside ideal Arctic Spas
+  ranges. Render unknown/unavailable/empty states as `Unavailable` without units
+  and reflect primary sensor availability in the status pill.
 - Follow current Home Assistant integration and custom-panel APIs. Prefer
   Home Assistant services and selectors over custom API calls.
 - Keep setup, options, translations, service metadata, panel configuration,
@@ -29,9 +34,11 @@ affiliated with the company.
 - Keep the optional question and manually entered readings in both the panel
   and service contract; include optional configured sensor readings with the
   AI request.
-- Persist the latest 20 exchanges in private Home Assistant storage and send
-  recent exchanges as future request context. Preserve the shared-spa scope and
-  the clear-memory action.
+- Persist the latest 20 exchanges (with UTC timestamps) in private Home
+  Assistant storage and send recent exchanges as future request context.
+  Preserve the shared-spa scope, remove legacy storage keys after migration and
+  on clear, provide the read-only `get_latest_advice` service to restore the
+  latest assessment on load, and use inline confirmation for clearing memory.
 - Treat saved readings as historical, not current. Document that conversation
   context is sent to the selected AI Task provider.
 - Read sensor states at request time. Reject unknown, unavailable, malformed,
@@ -44,14 +51,19 @@ affiliated with the company.
   or provide instructions for other brands, and politely decline unrelated
   requests.
 - Treat provider output as untrusted text. Render supported Markdown with DOM
-  nodes and `textContent`, validate link protocols, and never insert provider
+  nodes and `textContent`, validate link protocols, open safe links with
+  `target="_blank"` and `rel="noopener noreferrer"`, and never insert provider
   output as HTML.
 - Use clear loading and error states and preserve the user's configuration
   when changing options.
 
 ## Validation
 
-- Run Python syntax checks and `git diff --check`.
+- Cache-bust `panel.js` in `module_url` using its modification timestamp via
+  `hass.async_add_executor_job`, and skip redundant panel DOM rebuilds when
+  configured sensor states have not changed.
+- Run Python syntax checks, `python3 -m unittest discover -s tests -v`, and
+  `git diff --check`.
 - Run `node --check` for the panel when Node.js is available.
 - Add focused tests for new behavior when a Home Assistant test environment is
   present.

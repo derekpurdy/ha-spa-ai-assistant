@@ -51,12 +51,17 @@ conversation memory is migrated from either previous domain.
 ![Friendly polar bear relaxing in a hot tub](./custom_components/spa_ai_assistant/www/polar-bear.svg)
 
 The panel features a friendly cartoon polar bear and shows the current state
-and unit of your selected sensors in themed reading cards. Ask a specific
+and unit of your selected sensors in themed reading cards. pH and ORP cards show
+their ideal range and are highlighted in yellow when slightly outside spec
+(7.2–7.6 pH and 545–755 mV ORP) and in red when further out of range (below 7.0
+or above 7.8 pH, or below 450 or above 850 mV ORP). The status pill indicates when
+a primary sensor is unavailable. Ask a specific
 question and add manually measured results that do not have sensors, or leave
 the question blank for an assessment based on available information. Select
 **Analyze water readings** to send the information to the configured AI Task
-entity. The response is displayed as structured content, including formatted
-headings, lists, and emphasis.
+entity. The most recent saved assessment and its timestamp are restored when you
+reopen the panel. The response is displayed as structured content, including
+formatted headings, lists, and safe external links.
 
 The result is general information, not a substitute for testing the water or
 following official Arctic Spas product instructions. This integration provides
@@ -70,18 +75,20 @@ requested analysis, and saved conversation history when you request advice.
 
 ## Conversation memory
 
-The integration stores the latest 20 completed exchanges in Home Assistant's
-local `.storage` directory. This shared spa memory includes your question or
-requested analysis, sensor readings, manually entered results, and the AI
-response. Recent history is included as context in future requests; old
-readings are treated as history, not as current values. Up to 12,000 characters
-of recent memory are included in each AI request. The saved memory is shared
-by Home Assistant users for this configured spa.
+The integration stores the latest 20 completed exchanges (with UTC timestamps)
+in Home Assistant's local `.storage` directory. This shared spa memory includes
+your question or requested analysis, sensor readings, manually entered results,
+and the AI response. Recent history is included as context in future requests;
+old readings are treated as history, not as current values. Up to 12,000
+characters of recent memory are included in each AI request. The saved memory is
+shared by Home Assistant users for this configured spa.
 
-Use **Clear saved memory** in the sidebar, or call
-`spa_ai_assistant.clear_memory`, to delete it. When generating advice, the
-selected AI provider receives the recent conversation context as well as the
-current readings and optional question or requested analysis.
+Use **Clear saved memory** in the sidebar (with inline confirmation), or call
+`spa_ai_assistant.clear_memory`, to delete both current and migrated legacy
+memory. Use `spa_ai_assistant.get_latest_advice` to retrieve the most recent
+saved assessment. When generating advice, the selected AI provider receives the
+recent conversation context as well as the current readings and optional
+question or requested analysis.
 
 ## Service
 

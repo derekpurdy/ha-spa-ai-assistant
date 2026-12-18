@@ -22,6 +22,7 @@ CONF_QUESTION = "question"
 CONF_ADDITIONAL_READINGS = "additional_readings"
 
 SERVICE_GENERATE_ADVICE = "generate_advice"
+SERVICE_GET_LATEST_ADVICE = "get_latest_advice"
 SERVICE_CLEAR_MEMORY = "clear_memory"
 
 PANEL_URL_PATH = DOMAIN

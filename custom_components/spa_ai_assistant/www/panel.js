@@ -1,5 +1,24 @@
 const DOMAIN = "spa_ai_assistant";
 const POLAR_BEAR_IMAGE_URL = new URL("./polar-bear.svg", import.meta.url).href;
+// Arctic Spas target ranges (ORP covers Spa Boy low-to-high operating targets).
+const READING_THRESHOLDS = {
+  ph: {
+    idealMin: 7.2,
+    idealMax: 7.6,
+    warningMin: 7.0,
+    warningMax: 7.8,
+    label: "pH",
+    unit: "",
+  },
+  orp: {
+    idealMin: 545,
+    idealMax: 755,
+    warningMin: 450,
+    warningMax: 850,
+    label: "ORP",
+    unit: "mV",
+  },
+};
 
 class SpaAIAssistantPanel extends HTMLElement {
   set hass(hass) {
@@ -63,32 +82,12 @@ class SpaAIAssistantPanel extends HTMLElement {
             display: grid;
             gap: 24px;
             grid-template-columns: minmax(0, 1fr) auto;
-            min-height: 190px;
             overflow: hidden;
             padding: clamp(20px, 4vw, 34px);
           }
 
           .hero-copy {
             min-width: 0;
-          }
-
-          .eyebrow {
-            align-items: center;
-            color: var(--primary-color);
-            display: inline-flex;
-            font-size: 0.78rem;
-            font-weight: 700;
-            gap: 8px;
-            letter-spacing: 0.09em;
-            margin: 0 0 10px;
-            text-transform: uppercase;
-          }
-
-          .eyebrow-dot {
-            background: currentColor;
-            border-radius: 50%;
-            height: 7px;
-            width: 7px;
           }
 
           h1 {
@@ -168,6 +167,24 @@ class SpaAIAssistantPanel extends HTMLElement {
             width: 7px;
           }
 
+          .live-pill[data-state="warning"] {
+            border-color: var(--warning-color, #ffa600);
+            color: var(--warning-color, #ffa600);
+          }
+
+          .live-pill[data-state="warning"] .live-dot {
+            background: var(--warning-color, #ffa600);
+          }
+
+          .live-pill[data-state="error"] {
+            border-color: var(--error-color, #db4437);
+            color: var(--error-color, #db4437);
+          }
+
+          .live-pill[data-state="error"] .live-dot {
+            background: var(--error-color, #db4437);
+          }
+
           .reading-grid {
             display: grid;
             gap: 12px;
@@ -180,6 +197,23 @@ class SpaAIAssistantPanel extends HTMLElement {
             border-radius: 16px;
             min-width: 0;
             padding: 16px 18px;
+            transition: border-color 120ms ease;
+          }
+
+          .reading-card[data-status="warning"] {
+            border-color: var(--warning-color, #ffa600);
+          }
+
+          .reading-card[data-status="warning"] .reading-value {
+            color: var(--warning-color, #ffa600);
+          }
+
+          .reading-card[data-status="critical"] {
+            border-color: var(--error-color, #db4437);
+          }
+
+          .reading-card[data-status="critical"] .reading-value {
+            color: var(--error-color, #db4437);
           }
 
           .reading-label {
@@ -198,6 +232,21 @@ class SpaAIAssistantPanel extends HTMLElement {
             line-height: 1.25;
             margin: 8px 0 0;
             overflow-wrap: anywhere;
+          }
+
+          .reading-hint {
+            color: var(--secondary-text-color);
+            font-size: 0.78rem;
+            line-height: 1.35;
+            margin: 6px 0 0;
+          }
+
+          .reading-card[data-status="warning"] .reading-hint {
+            color: var(--warning-color, #ffa600);
+          }
+
+          .reading-card[data-status="critical"] .reading-hint {
+            color: var(--error-color, #db4437);
           }
 
           .additional-sensors {
@@ -355,10 +404,24 @@ class SpaAIAssistantPanel extends HTMLElement {
             align-items: center;
             border-bottom: 1px solid var(--divider-color);
             display: flex;
+            flex-wrap: wrap;
             gap: 14px;
             justify-content: space-between;
             margin-bottom: 18px;
             padding-bottom: 16px;
+          }
+
+          .advice-actions {
+            align-items: center;
+            display: flex;
+            flex: 0 0 auto;
+            gap: 8px;
+          }
+
+          .copy-button {
+            font-size: 0.82rem;
+            min-height: 34px;
+            padding: 6px 12px;
           }
 
           .advice-subtitle {
@@ -469,6 +532,18 @@ class SpaAIAssistantPanel extends HTMLElement {
             max-width: 650px;
           }
 
+          .danger-button {
+            background: var(--error-color, #db4437);
+            color: var(--text-primary-color, #fff);
+          }
+
+          .privacy-actions {
+            align-items: center;
+            display: flex;
+            flex: 0 0 auto;
+            gap: 10px;
+          }
+
           [hidden] {
             display: none !important;
           }
@@ -490,13 +565,15 @@ class SpaAIAssistantPanel extends HTMLElement {
             }
 
             .form-footer,
-            .privacy {
+            .privacy,
+            .privacy-actions {
               align-items: stretch;
               flex-direction: column;
             }
 
             .primary-button,
-            .secondary-button {
+            .secondary-button:not(.copy-button),
+            .danger-button {
               width: 100%;
             }
           }
@@ -529,10 +606,6 @@ class SpaAIAssistantPanel extends HTMLElement {
         <main>
           <header class="hero">
             <div class="hero-copy">
-              <p class="eyebrow">
-                <span class="eyebrow-dot" aria-hidden="true"></span>
-                AI water care assistant
-              </p>
               <h1>Spa AI Assistant</h1>
               <p class="hero-description">
                 Understand your readings and find a clear next step for your
@@ -559,19 +632,21 @@ class SpaAIAssistantPanel extends HTMLElement {
                   Live values from your selected Home Assistant sensors.
                 </p>
               </div>
-              <span class="live-pill">
+              <span class="live-pill" id="live-pill" data-state="live">
                 <span class="live-dot" aria-hidden="true"></span>
-                Sensor data
+                <span id="live-label">Sensor data</span>
               </span>
             </header>
             <div class="reading-grid" aria-label="Selected spa readings">
-              <article class="reading-card">
+              <article class="reading-card" id="ph-card">
                 <p class="reading-label">pH balance</p>
                 <p class="reading-value" id="ph-value">Unavailable</p>
+                <p class="reading-hint" id="ph-hint"></p>
               </article>
-              <article class="reading-card">
+              <article class="reading-card" id="orp-card">
                 <p class="reading-label">ORP</p>
                 <p class="reading-value" id="orp-value">Unavailable</p>
+                <p class="reading-hint" id="orp-hint"></p>
               </article>
               <article
                 class="reading-card"
@@ -664,11 +739,21 @@ class SpaAIAssistantPanel extends HTMLElement {
             <header class="advice-header">
               <div>
                 <h2 id="advice-title">Your water care assessment</h2>
-                <p class="advice-subtitle">
+                <p class="advice-subtitle" id="advice-subtitle">
                   Review the guidance and confirm readings before making changes.
                 </p>
               </div>
-              <span class="advice-pill">AI guidance</span>
+              <div class="advice-actions">
+                <span class="advice-pill">AI guidance</span>
+                <button
+                  class="secondary-button copy-button"
+                  id="copy-advice"
+                  type="button"
+                  aria-label="Copy assessment to clipboard"
+                >
+                  Copy
+                </button>
+              </div>
             </header>
             <div class="advice-content" id="advice-content"></div>
           </section>
@@ -679,9 +764,27 @@ class SpaAIAssistantPanel extends HTMLElement {
               spa and shared across Home Assistant users. Up to 20 exchanges
               may be sent as context with later requests.
             </p>
-            <button class="secondary-button" id="clear-memory" type="button">
-              Clear saved memory
-            </button>
+            <div class="privacy-actions">
+              <button class="secondary-button" id="clear-memory" type="button">
+                Clear saved memory
+              </button>
+              <button
+                class="secondary-button"
+                id="cancel-clear-memory"
+                type="button"
+                hidden
+              >
+                Cancel
+              </button>
+              <button
+                class="danger-button"
+                id="confirm-clear-memory"
+                type="button"
+                hidden
+              >
+                Confirm clear
+              </button>
+            </div>
           </footer>
         </main>
       `;
@@ -693,13 +796,46 @@ class SpaAIAssistantPanel extends HTMLElement {
           this._generateAdvice();
         });
       this.shadowRoot
+        .getElementById("copy-advice")
+        .addEventListener("click", () => this._copyAdvice());
+      this.shadowRoot
         .getElementById("clear-memory")
+        .addEventListener("click", () => this._setClearConfirmation(true));
+      this.shadowRoot
+        .getElementById("cancel-clear-memory")
+        .addEventListener("click", () => this._setClearConfirmation(false));
+      this.shadowRoot
+        .getElementById("confirm-clear-memory")
         .addEventListener("click", () => this._clearMemory());
     }
 
+    if (!this._loadedLatestAdvice) {
+      this._loadedLatestAdvice = true;
+      this._loadLatestAdvice();
+    }
+
     const config = this._panel.config || {};
-    this._setSensorValue("ph-value", config.ph_entity_id);
-    this._setSensorValue("orp-value", config.orp_entity_id);
+    const snapshot = this._buildReadingsSnapshot(config);
+    if (snapshot === this._lastReadingsSnapshot) {
+      return;
+    }
+    this._lastReadingsSnapshot = snapshot;
+
+    const phOk = this._setPrimarySensor(
+      "ph-value",
+      "ph-card",
+      "ph-hint",
+      config.ph_entity_id,
+      READING_THRESHOLDS.ph,
+    );
+    const orpOk = this._setPrimarySensor(
+      "orp-value",
+      "orp-card",
+      "orp-hint",
+      config.orp_entity_id,
+      READING_THRESHOLDS.orp,
+    );
+    this._updateLivePill(phOk, orpOk);
     this._setOptionalSensor(
       "water-temperature-value",
       "water-temperature-card",
@@ -724,14 +860,116 @@ class SpaAIAssistantPanel extends HTMLElement {
     );
   }
 
+  _isEntityAvailable(entity) {
+    return (
+      Boolean(entity) &&
+      entity.state !== "unavailable" &&
+      entity.state !== "unknown" &&
+      entity.state !== null &&
+      entity.state !== undefined &&
+      String(entity.state).trim() !== ""
+    );
+  }
+
+  _buildReadingsSnapshot(config) {
+    const entityIds = [
+      config.ph_entity_id,
+      config.orp_entity_id,
+      config.water_temperature_entity_id,
+      config.temperature_setpoint_entity_id,
+      ...(config.additional_sensor_ids || []),
+    ].filter(Boolean);
+    const states = entityIds.map((entityId) => {
+      const entity = this._hass.states[entityId];
+      if (!entity) {
+        return [entityId, null, null, null];
+      }
+      return [
+        entityId,
+        entity.state,
+        entity.attributes.unit_of_measurement ?? null,
+        entity.attributes.friendly_name ?? null,
+      ];
+    });
+    return JSON.stringify([config.temperature_unit ?? null, states]);
+  }
+
+  _updateLivePill(phAvailable, orpAvailable) {
+    const pill = this.shadowRoot.getElementById("live-pill");
+    const label = this.shadowRoot.getElementById("live-label");
+    if (phAvailable && orpAvailable) {
+      pill.dataset.state = "live";
+      label.textContent = "Sensor data";
+      return;
+    }
+    if (!phAvailable && !orpAvailable) {
+      pill.dataset.state = "error";
+      label.textContent = "Sensors unavailable";
+      return;
+    }
+    pill.dataset.state = "warning";
+    label.textContent = "Sensor unavailable";
+  }
+
   _getSensorValue(entityId) {
     const entity = entityId ? this._hass.states[entityId] : undefined;
-    if (!entity) {
+    if (!this._isEntityAvailable(entity)) {
       return "Unavailable";
     }
 
     const unit = entity.attributes.unit_of_measurement;
     return `${entity.state}${unit ? ` ${unit}` : ""}`;
+  }
+
+  _evaluateReadingStatus(entityId, thresholds) {
+    const entity = entityId ? this._hass.states[entityId] : undefined;
+    if (!this._isEntityAvailable(entity) || !thresholds) {
+      return undefined;
+    }
+
+    const rawUnit = entity.attributes.unit_of_measurement;
+    if (
+      thresholds.unit &&
+      typeof rawUnit === "string" &&
+      rawUnit.trim() !== "" &&
+      rawUnit.trim().toLowerCase() !== thresholds.unit.toLowerCase()
+    ) {
+      return undefined;
+    }
+
+    const rawState =
+      typeof entity.state === "string" ? entity.state.trim() : entity.state;
+    const value = Number(rawState);
+    if (!Number.isFinite(value)) {
+      return undefined;
+    }
+
+    const unitSuffix = thresholds.unit ? ` ${thresholds.unit}` : "";
+    const rangeText = `${thresholds.idealMin}–${thresholds.idealMax}${unitSuffix}`;
+
+    if (value >= thresholds.idealMin && value <= thresholds.idealMax) {
+      return {
+        status: "ideal",
+        hint: `Ideal (${rangeText})`,
+        description: `${thresholds.label} is within the ideal range (${rangeText}).`,
+      };
+    }
+
+    const direction = value < thresholds.idealMin ? "below" : "above";
+    const shortDirection = value < thresholds.idealMin ? "low" : "high";
+    if (value >= thresholds.warningMin && value <= thresholds.warningMax) {
+      return {
+        status: "warning",
+        hint: `Slightly ${shortDirection} · Ideal ${rangeText}`,
+        description: `${thresholds.label} is slightly ${direction} the ideal range (${rangeText}).`,
+      };
+    }
+
+    return {
+      status: "critical",
+      hint: `Well ${shortDirection} · Ideal ${rangeText}`,
+      description: `${thresholds.label} is well ${direction} the ideal range (${rangeText}).`,
+    };
   }
 
   _normalizeTemperatureUnit(unit) {
@@ -749,7 +987,7 @@ class SpaAIAssistantPanel extends HTMLElement {
 
   _getTemperatureValue(entityId, displayUnit) {
     const entity = entityId ? this._hass.states[entityId] : undefined;
-    if (!entity) {
+    if (!this._isEntityAvailable(entity)) {
       return "Unavailable";
     }
 
@@ -757,7 +995,12 @@ class SpaAIAssistantPanel extends HTMLElement {
       entity.attributes.unit_of_measurement,
     );
     const targetUnit = this._normalizeTemperatureUnit(displayUnit);
-    const sourceValue = Number(entity.state);
+    const rawState =
+      typeof entity.state === "string" ? entity.state.trim() : entity.state;
+    const sourceValue =
+      rawState === "" || rawState === null || rawState === undefined
+        ? NaN
+        : Number(rawState);
     if (
       !sourceUnit ||
       !targetUnit ||
@@ -815,9 +1058,32 @@ class SpaAIAssistantPanel extends HTMLElement {
     }
   }
 
-  _setSensorValue(elementId, entityId) {
-    this.shadowRoot.getElementById(elementId).textContent =
+  _setPrimarySensor(
+    valueElementId,
+    cardElementId,
+    hintElementId,
+    entityId,
+    thresholds,
+  ) {
+    const entity = entityId ? this._hass.states[entityId] : undefined;
+    const available = this._isEntityAvailable(entity);
+    this.shadowRoot.getElementById(valueElementId).textContent =
       this._getSensorValue(entityId);
+    const card = this.shadowRoot.getElementById(cardElementId);
+    const hint = this.shadowRoot.getElementById(hintElementId);
+    const evaluation = this._evaluateReadingStatus(entityId, thresholds);
+    if (!evaluation) {
+      delete card.dataset.status;
+      card.removeAttribute("title");
+      hint.textContent = thresholds
+        ? `Ideal ${thresholds.idealMin}–${thresholds.idealMax}${thresholds.unit ? ` ${thresholds.unit}` : ""}`
+        : "";
+      return available;
+    }
+    card.dataset.status = evaluation.status;
+    card.title = evaluation.description;
+    hint.textContent = evaluation.hint;
+    return available;
   }
 
   _setOptionalSensor(valueElementId, cardElementId, entityId, temperatureUnit) {
@@ -875,6 +1141,8 @@ class SpaAIAssistantPanel extends HTMLElement {
         if (linkMatch && safeUrl) {
           element = document.createElement("a");
           element.href = safeUrl;
+          element.target = "_blank";
+          element.rel = "noopener noreferrer";
           element.textContent = linkMatch[1];
         } else {
           element = document.createTextNode(token);
@@ -1004,15 +1272,139 @@ class SpaAIAssistantPanel extends HTMLElement {
     }
   }
 
+  _formatAdviceSubtitle(timestamp, isSaved) {
+    const base = isSaved
+      ? "Most recent saved assessment. Confirm current readings before making changes."
+      : "Review the guidance and confirm readings before making changes.";
+    if (!timestamp) {
+      return base;
+    }
+    const parsed = new Date(timestamp);
+    if (Number.isNaN(parsed.getTime())) {
+      return base;
+    }
+    const formatted = parsed.toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+    return isSaved ? `Saved ${formatted}. ${base}` : `Generated ${formatted}. ${base}`;
+  }
+
+  _resetCopyButton() {
+    if (this._copyResetTimer) {
+      clearTimeout(this._copyResetTimer);
+      this._copyResetTimer = undefined;
+    }
+    const button = this.shadowRoot.getElementById("copy-advice");
+    button.textContent = "Copy";
+  }
+
+  _displayAdvice(advice, timestamp, isSaved) {
+    const adviceCard = this.shadowRoot.getElementById("advice-card");
+    const adviceContent = this.shadowRoot.getElementById("advice-content");
+    const adviceSubtitle = this.shadowRoot.getElementById("advice-subtitle");
+    this._currentAdvice = advice;
+    this._resetCopyButton();
+    this._renderMarkdown(adviceContent, advice);
+    adviceSubtitle.textContent = this._formatAdviceSubtitle(timestamp, isSaved);
+    adviceCard.hidden = false;
+  }
+
+  async _copyAdvice() {
+    if (!this._currentAdvice) {
+      return;
+    }
+    const button = this.shadowRoot.getElementById("copy-advice");
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(this._currentAdvice);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (!copied) {
+      const helper = document.createElement("textarea");
+      helper.value = this._currentAdvice;
+      helper.setAttribute("readonly", "");
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      const previousFocus = this.shadowRoot.activeElement;
+      document.body.appendChild(helper);
+      helper.select();
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        copied = false;
+      } finally {
+        helper.remove();
+        if (previousFocus && typeof previousFocus.focus === "function") {
+          previousFocus.focus();
+        }
+      }
+    }
+
+    if (!copied) {
+      this._setStatus("Unable to copy assessment to clipboard.", "error");
+      return;
+    }
+
+    if (this._copyResetTimer) {
+      clearTimeout(this._copyResetTimer);
+    }
+    button.textContent = "Copied!";
+    this._copyResetTimer = setTimeout(() => {
+      button.textContent = "Copy";
+      this._copyResetTimer = undefined;
+    }, 2000);
+  }
+
+  async _loadLatestAdvice() {
+    if (!this._hass) {
+      return;
+    }
+    try {
+      const result = await this._hass.callService(
+        DOMAIN,
+        "get_latest_advice",
+        {},
+        undefined,
+        false,
+        true,
+      );
+      if (this._userInteractedWithAdvice) {
+        return;
+      }
+      const response = result && result.response;
+      if (
+        response &&
+        typeof response.advice === "string" &&
+        response.advice.trim()
+      ) {
+        this._displayAdvice(response.advice, response.timestamp, true);
+      }
+    } catch {
+      // Ignore startup lookup errors so the panel remains usable.
+    }
+  }
+
+  _setClearConfirmation(confirming) {
+    this.shadowRoot.getElementById("clear-memory").hidden = confirming;
+    this.shadowRoot.getElementById("cancel-clear-memory").hidden = !confirming;
+    this.shadowRoot.getElementById("confirm-clear-memory").hidden = !confirming;
+  }
+
   async _generateAdvice() {
     const button = this.shadowRoot.getElementById("generate-advice");
     const adviceCard = this.shadowRoot.getElementById("advice-card");
-    const adviceContent = this.shadowRoot.getElementById("advice-content");
     const question = this.shadowRoot.getElementById("question").value.trim();
     const additionalReadings = this.shadowRoot
       .getElementById("additional-readings")
       .value.trim();
 
+    this._userInteractedWithAdvice = true;
     button.disabled = true;
     adviceCard.hidden = true;
     this._setStatus("Reviewing your readings with the AI assistant...", "loading");
@@ -1033,8 +1425,11 @@ class SpaAIAssistantPanel extends HTMLElement {
       if (typeof responseAdvice !== "string" || !responseAdvice.trim()) {
         throw new Error("The AI Task entity returned no advice.");
       }
-      this._renderMarkdown(adviceContent, responseAdvice);
-      adviceCard.hidden = false;
+      this._displayAdvice(
+        responseAdvice,
+        result.response && result.response.timestamp,
+        false,
+      );
       this._setStatus("Your water care assessment is ready.", "success");
     } catch (error) {
       this._setStatus(
@@ -1047,16 +1442,11 @@ class SpaAIAssistantPanel extends HTMLElement {
   }
 
   async _clearMemory() {
-    if (
-      !window.confirm(
-        "Clear the saved spa conversation memory? This cannot be undone.",
-      )
-    ) {
-      return;
-    }
-
-    const button = this.shadowRoot.getElementById("clear-memory");
-    button.disabled = true;
+    const confirmButton = this.shadowRoot.getElementById("confirm-clear-memory");
+    const cancelButton = this.shadowRoot.getElementById("cancel-clear-memory");
+    this._userInteractedWithAdvice = true;
+    confirmButton.disabled = true;
+    cancelButton.disabled = true;
     this._setStatus("Clearing saved memory...", "loading");
 
     try {
@@ -1067,6 +1457,8 @@ class SpaAIAssistantPanel extends HTMLElement {
         undefined,
         false,
       );
+      this._currentAdvice = undefined;
+      this._resetCopyButton();
       this.shadowRoot.getElementById("advice-card").hidden = true;
       this.shadowRoot.getElementById("advice-content").replaceChildren();
       this._setStatus("Saved conversation memory cleared.", "success");
@@ -1076,7 +1468,9 @@ class SpaAIAssistantPanel extends HTMLElement {
         "error",
       );
     } finally {
-      button.disabled = false;
+      confirmButton.disabled = false;
+      cancelButton.disabled = false;
+      this._setClearConfirmation(false);
     }
   }
 }

@@ -1,6 +1,7 @@
 """Persistent local memory for Spa AI Assistant."""
 
 import asyncio
+from datetime import datetime, timezone
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -19,6 +20,7 @@ _EXCHANGE_FIELDS = (
     "additional_readings",
     "advice",
 )
+_OPTIONAL_FIELDS = ("timestamp",)
 
 
 class SpaConversationMemory:
@@ -74,16 +76,32 @@ class SpaConversationMemory:
             raise HomeAssistantError("Saved spa memory has an invalid format.")
 
         self._exchanges = [
-            {field: exchange[field] for field in _EXCHANGE_FIELDS}
+            {
+                **{field: exchange[field] for field in _EXCHANGE_FIELDS},
+                **{
+                    field: exchange[field]
+                    for field in _OPTIONAL_FIELDS
+                    if isinstance(exchange.get(field), str) and exchange[field]
+                },
+            }
             for exchange in exchanges[-MAX_MEMORY_EXCHANGES:]
         ]
         if migrating:
             await self._store.async_save({"exchanges": self._exchanges})
+            for legacy_store in self._legacy_stores:
+                await legacy_store.async_remove()
 
     async def async_get_exchanges(self) -> list[dict[str, str]]:
         """Return a copy of the stored exchanges."""
         async with self._lock:
             return [exchange.copy() for exchange in self._exchanges]
+
+    async def async_get_latest_exchange(self) -> dict[str, str] | None:
+        """Return the most recent stored exchange, if any."""
+        async with self._lock:
+            if not self._exchanges:
+                return None
+            return self._exchanges[-1].copy()
 
     async def async_add_exchange(
         self,
@@ -92,21 +110,27 @@ class SpaConversationMemory:
         sensor_readings: str,
         additional_readings: str,
         advice: str,
-    ) -> None:
+        timestamp: str | None = None,
+    ) -> dict[str, str]:
         """Persist a completed exchange and keep the latest 20."""
         exchange = {
             "question": question,
             "sensor_readings": sensor_readings,
             "additional_readings": additional_readings,
             "advice": advice,
+            "timestamp": timestamp
+            or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         async with self._lock:
             exchanges = [*self._exchanges, exchange][-MAX_MEMORY_EXCHANGES:]
             await self._store.async_save({"exchanges": exchanges})
             self._exchanges = exchanges
+        return exchange.copy()
 
     async def async_clear(self) -> None:
-        """Remove saved exchanges from local storage."""
+        """Remove saved exchanges from local and legacy storage."""
         async with self._lock:
             await self._store.async_remove()
+            for legacy_store in self._legacy_stores:
+                await legacy_store.async_remove()
             self._exchanges.clear()
