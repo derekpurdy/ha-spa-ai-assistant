@@ -1,7 +1,7 @@
-const DOMAIN = "arctic_spa_ai_assistant";
+const DOMAIN = "spa_ai_assistant";
 const POLAR_BEAR_IMAGE_URL = new URL("./polar-bear.svg", import.meta.url).href;
 
-class ArcticSpaAIAssistantPanel extends HTMLElement {
+class SpaAIAssistantPanel extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     this._render();
@@ -533,7 +533,7 @@ class ArcticSpaAIAssistantPanel extends HTMLElement {
                 <span class="eyebrow-dot" aria-hidden="true"></span>
                 AI water care assistant
               </p>
-              <h1>Arctic Spa Water Care</h1>
+              <h1>Spa AI Assistant</h1>
               <p class="hero-description">
                 Understand your readings and find a clear next step for your
                 spa's water.
@@ -978,4 +978,4 @@ class ArcticSpaAIAssistantPanel extends HTMLElement {
   }
 }
 
-customElements.define("arctic-spa-ai-assistant-panel", ArcticSpaAIAssistantPanel);
+customElements.define("spa-ai-assistant-panel", SpaAIAssistantPanel);

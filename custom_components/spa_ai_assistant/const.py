@@ -1,9 +1,12 @@
-"""Constants for the Arctic Spa Water Care AI Assistant."""
+"""Constants for Spa AI Assistant."""
 
-DOMAIN = "arctic_spa_ai_assistant"
-INTEGRATION_NAME = "Arctic Spa Water Care AI Assistant"
+DOMAIN = "spa_ai_assistant"
+INTEGRATION_NAME = "Spa AI Assistant"
 MEMORY_STORAGE_KEY = f"{DOMAIN}_memory"
-LEGACY_MEMORY_STORAGE_KEY = "arctic_spa_ai_helper_memory"
+LEGACY_MEMORY_STORAGE_KEYS = (
+    "arctic_spa_ai_assistant_memory",
+    "arctic_spa_ai_helper_memory",
+)
 MAX_MEMORY_EXCHANGES = 20
 MAX_MEMORY_CONTEXT_CHARS = 12000
 
@@ -19,5 +22,5 @@ SERVICE_GENERATE_ADVICE = "generate_advice"
 SERVICE_CLEAR_MEMORY = "clear_memory"
 
 PANEL_URL_PATH = DOMAIN
-PANEL_WEB_COMPONENT = "arctic-spa-ai-assistant-panel"
+PANEL_WEB_COMPONENT = "spa-ai-assistant-panel"
 PANEL_STATIC_URL = f"/{DOMAIN}_static"

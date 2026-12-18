@@ -1,4 +1,4 @@
-"""Persistent local memory for Arctic Spa Water Care AI Assistant."""
+"""Persistent local memory for Spa AI Assistant."""
 
 import asyncio
 from typing import Any
@@ -8,7 +8,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
 from .const import (
-    LEGACY_MEMORY_STORAGE_KEY,
+    LEGACY_MEMORY_STORAGE_KEYS,
     MAX_MEMORY_EXCHANGES,
     MEMORY_STORAGE_KEY,
 )
@@ -33,13 +33,16 @@ class SpaConversationMemory:
             private=True,
             atomic_writes=True,
         )
-        self._legacy_store: Store[dict[str, Any]] = Store(
-            hass,
-            1,
-            LEGACY_MEMORY_STORAGE_KEY,
-            private=True,
-            atomic_writes=True,
-        )
+        self._legacy_stores = [
+            Store(
+                hass,
+                1,
+                storage_key,
+                private=True,
+                atomic_writes=True,
+            )
+            for storage_key in LEGACY_MEMORY_STORAGE_KEYS
+        ]
         self._exchanges: list[dict[str, str]] = []
         self._lock = asyncio.Lock()
         self.request_lock = asyncio.Lock()
@@ -49,8 +52,11 @@ class SpaConversationMemory:
         stored = await self._store.async_load()
         migrating = False
         if stored is None:
-            stored = await self._legacy_store.async_load()
-            migrating = stored is not None
+            for legacy_store in self._legacy_stores:
+                stored = await legacy_store.async_load()
+                if stored is not None:
+                    migrating = True
+                    break
         if stored is None:
             return
         if not isinstance(stored, dict):

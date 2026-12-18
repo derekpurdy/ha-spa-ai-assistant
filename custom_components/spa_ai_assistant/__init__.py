@@ -1,4 +1,4 @@
-"""Arctic Spa Water Care AI Assistant integration."""
+"""Spa AI Assistant integration."""
 
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ def _get_runtime_data(hass: HomeAssistant) -> RuntimeData:
     runtime = next(iter(hass.data.get(DOMAIN, {}).values()), None)
     if runtime is None:
         raise HomeAssistantError(
-            "Configure Arctic Spa Water Care AI Assistant before using it."
+            "Configure Spa AI Assistant before using it."
         )
     return runtime
 
@@ -208,7 +208,7 @@ async def _async_generate_advice_with_memory(
         AI_TASK_DOMAIN,
         "generate_data",
         {
-            "task_name": "Arctic Spa Water Care AI Assistant",
+            "task_name": "Spa AI Assistant",
             "entity_id": config[CONF_AI_TASK_ENTITY],
             "instructions": instructions,
         },
@@ -269,7 +269,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up an Arctic Spa Water Care AI Assistant config entry."""
+    """Set up a Spa AI Assistant config entry."""
     config = _entry_config(entry)
     memory = SpaConversationMemory(hass)
     await memory.async_load()
@@ -293,7 +293,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload an Arctic Spa Water Care AI Assistant config entry."""
+    """Unload a Spa AI Assistant config entry."""
     hass.data[DOMAIN].pop(entry.entry_id)
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
     return True

@@ -2,12 +2,13 @@
 
 ## Purpose and structure
 
-This repository contains the `arctic_spa_ai_assistant` custom Home Assistant
-integration. It uses an existing AI Task entity to generate water-care guidance
-from user-selected spa sensor states, an optional user question, and manually
-entered water-test readings.
+This repository contains the `spa_ai_assistant` custom Home Assistant
+integration. It uses an existing AI Task entity to provide water-care guidance
+for Arctic Spas products from user-selected spa sensor states, an optional user
+question, and manually entered water-test readings. The project is independent
+and is not affiliated with Arctic Spas.
 
-- `custom_components/arctic_spa_ai_assistant/manifest.json` defines the
+- `custom_components/spa_ai_assistant/manifest.json` defines the
   integration and its Home Assistant dependencies.
 - `config_flow.py` collects and edits the AI Task, pH, ORP, and optional
   additional sensor entity IDs.
@@ -68,9 +69,9 @@ entered water-test readings.
 ## Validation
 
 - Check Python syntax with
-  `python3 -m compileall custom_components/arctic_spa_ai_assistant`.
+  `python3 -m compileall custom_components/spa_ai_assistant`.
 - Check the panel syntax with `node --check
-  custom_components/arctic_spa_ai_assistant/www/panel.js` when Node.js is
+  custom_components/spa_ai_assistant/www/panel.js` when Node.js is
   available.
 - Validate JSON files and run `git diff --check`.
 - When a Home Assistant test environment is available, cover config flow,

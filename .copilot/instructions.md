@@ -2,10 +2,12 @@
 
 ## Scope
 
-This repository is a custom Home Assistant integration named
-`arctic_spa_ai_assistant`. Its sidebar panel displays configured pH and ORP sensor
+This repository is an independent custom Home Assistant integration named
+`spa_ai_assistant`. Its sidebar panel displays configured pH and ORP sensor
 states, optional additional sensor states, and calls a selected AI Task entity
 with an optional user question and optional manually entered test readings.
+Product-specific guidance is limited to Arctic Spas, and the project is not
+affiliated with the company.
 
 ## Implementation rules
 
