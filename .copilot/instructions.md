@@ -56,12 +56,12 @@ affiliated with the company.
   output as HTML.
 - Use clear loading and error states and preserve the user's configuration
   when changing options.
-
-## Validation
-
 - Cache-bust `panel.js` in `module_url` using its modification timestamp via
   `hass.async_add_executor_job`, and skip redundant panel DOM rebuilds when
   configured sensor states have not changed.
+
+## Validation
+
 - Run Python syntax checks, `python3 -m unittest discover -s tests -v`, and
   `git diff --check`.
 - Run `node --check` for the panel when Node.js is available.

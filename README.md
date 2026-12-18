@@ -60,8 +60,9 @@ question and add manually measured results that do not have sensors, or leave
 the question blank for an assessment based on available information. Select
 **Analyze water readings** to send the information to the configured AI Task
 entity. The most recent saved assessment and its timestamp are restored when you
-reopen the panel. The response is displayed as structured content, including
-formatted headings, lists, and safe external links.
+reopen the panel, and a **Copy** button lets you copy the assessment text. The
+response is displayed as structured content, including formatted headings, lists,
+and safe external links.
 
 The result is general information, not a substitute for testing the water or
 following official Arctic Spas product instructions. This integration provides
@@ -119,6 +120,9 @@ readings are identified as unavailable, not replaced with old values.
 - Sidebar panel: `custom_components/spa_ai_assistant/www/panel.js`
 - Run `python3 -m compileall custom_components/spa_ai_assistant` to check
   Python syntax.
+- Run `python3 -m unittest discover -s tests -v` to run the unit tests.
+- Run `node --check custom_components/spa_ai_assistant/www/panel.js` when
+  Node.js is available.
 - Run `git diff --check` before submitting changes.
 
 See [AGENTS.md](./AGENTS.md) for project-specific development guidance.

@@ -308,6 +308,20 @@ class TestStaticAssets(unittest.TestCase):
             with path.open(encoding="utf-8") as handle:
                 json.load(handle)
 
+    def test_service_metadata_matches_constants(self):
+        translations = json.loads(
+            (COMPONENT_DIR / "translations" / "en.json").read_text(encoding="utf-8")
+        )
+        services_yaml = (COMPONENT_DIR / "services.yaml").read_text(encoding="utf-8")
+        expected = {
+            const_mod.SERVICE_GENERATE_ADVICE,
+            const_mod.SERVICE_GET_LATEST_ADVICE,
+            const_mod.SERVICE_CLEAR_MEMORY,
+        }
+        self.assertEqual(set(translations["services"].keys()), expected)
+        for service_name in expected:
+            self.assertIn(f"\n{service_name}:\n", f"\n{services_yaml}")
+
     def test_panel_security_and_feature_invariants(self):
         source = (COMPONENT_DIR / "www" / "panel.js").read_text(encoding="utf-8")
         self.assertEqual(source.count("innerHTML"), 1)

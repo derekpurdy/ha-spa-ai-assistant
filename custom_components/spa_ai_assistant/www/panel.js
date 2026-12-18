@@ -35,6 +35,13 @@ class SpaAIAssistantPanel extends HTMLElement {
     this._render();
   }
 
+  disconnectedCallback() {
+    if (this._copyResetTimer) {
+      clearTimeout(this._copyResetTimer);
+      this._copyResetTimer = undefined;
+    }
+  }
+
   _render() {
     if (!this._hass || !this._panel) {
       return;
