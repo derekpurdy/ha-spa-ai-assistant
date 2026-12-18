@@ -30,8 +30,10 @@ and is not affiliated with Arctic Spas.
   create a new AI provider or bypass Home Assistant's AI Task service.
 - Read current sensor states whenever advice is requested. Do not cache sensor
   values or fetch them through an Arctic Spa-specific API.
-- Include the user's question when provided and any manually entered
-  water-test results in the AI Task request. When no question is provided,
+- Include the user's question when provided, any manually entered water-test
+  results, and optional summarized recorder history (`history_window`) in the
+  AI Task request, preserving original sensor units and clearly marking
+  historical trends as background context. When no question is provided,
   request an assessment based on available information. Clearly distinguish
   user-entered values from sensor readings.
 - Include selected water temperature and temperature setpoint sensor readings

@@ -16,6 +16,26 @@ generate_advice:
       selector:
         text:
           multiline: true
+    history_window:
+      name: Include recent sensor history
+      description: Optionally include summarized Home Assistant recorder history for configured sensors (24h is recommended for slow pH/ORP trends).
+      required: false
+      default: "none"
+      selector:
+        select:
+          options:
+            - label: "None (current readings only)"
+              value: "none"
+            - label: "Last 30 minutes"
+              value: "30m"
+            - label: "Last 6 hours"
+              value: "6h"
+            - label: "Last 24 hours (recommended for trends)"
+              value: "24h"
+            - label: "Last 3 days"
+              value: "72h"
+            - label: "Last 7 days"
+              value: "7d"
 
 get_latest_advice:
   name: Get latest saved assessment

@@ -31,9 +31,10 @@ affiliated with the company.
   Home Assistant services and selectors over custom API calls.
 - Keep setup, options, translations, service metadata, panel configuration,
   and README examples in sync.
-- Keep the optional question and manually entered readings in both the panel
-  and service contract; include optional configured sensor readings with the
-  AI request.
+- Keep the optional question, manually entered readings, and optional
+  `history_window` recorder trend selector in both the panel and service
+  contract; include optional configured sensor readings and preserve original
+  sensor units in the AI request.
 - Persist the latest 20 exchanges (with UTC timestamps) in private Home
   Assistant storage and send recent exchanges as future request context.
   Preserve the shared-spa scope, remove legacy storage keys after migration and

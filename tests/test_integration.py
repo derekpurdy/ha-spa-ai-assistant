@@ -8,6 +8,7 @@ import json
 import sys
 import types
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,6 +98,7 @@ def _install_ha_stubs() -> None:
     probatio = types.ModuleType("probatio")
     probatio.Schema = lambda schema: schema
     probatio.Optional = lambda key, default=None: key
+    probatio.In = lambda choices: choices
 
     modules = {
         "homeassistant": ha,
@@ -296,6 +298,109 @@ class TestIntegrationHelpers(unittest.TestCase):
         version = integration._panel_module_version()
         self.assertIsInstance(version, int)
         self.assertGreater(version, 0)
+
+    def test_sample_points_keeps_endpoints_and_caps_count(self):
+        base = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
+        points = [(base + timedelta(minutes=i * 5), float(i)) for i in range(20)]
+        sampled = integration._sample_points(points, 8)
+        self.assertEqual(len(sampled), 8)
+        self.assertEqual(sampled[0], points[0])
+        self.assertEqual(sampled[-1], points[-1])
+
+    def test_summarize_sensor_history_stats_and_gaps(self):
+        base = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
+        states = [
+            types.SimpleNamespace(
+                state="500",
+                last_updated=base,
+                attributes={"unit_of_measurement": "mV"},
+            ),
+            types.SimpleNamespace(
+                state="unavailable",
+                last_updated=base + timedelta(minutes=10),
+                attributes={"unit_of_measurement": "mV"},
+            ),
+            types.SimpleNamespace(
+                state="480",
+                last_updated=base + timedelta(minutes=20),
+                attributes={"unit_of_measurement": "mV"},
+            ),
+            types.SimpleNamespace(
+                state="520",
+                last_updated=base + timedelta(minutes=30),
+                attributes={"unit_of_measurement": "mV"},
+            ),
+        ]
+        summary = integration._summarize_sensor_history(
+            "ORP", "sensor.orp", states, "mV"
+        )
+        self.assertIn("ORP (mV): 3 samples, 1 unavailable/unknown", summary)
+        self.assertIn("start 500", summary)
+        self.assertIn("latest 520", summary)
+        self.assertIn("delta +20 mV", summary)
+        self.assertIn("min 480, max 520, avg 500.00", summary)
+
+    def test_fetch_sensor_history_graceful_without_recorder(self):
+        hass = _FakeHass()
+        hass.config = types.SimpleNamespace(components=set())
+        none_result = self._run(
+            integration._async_fetch_sensor_history(
+                hass, ["sensor.ph"], "none", {}, {}
+            )
+        )
+        self.assertEqual(none_result, "")
+        missing_recorder = self._run(
+            integration._async_fetch_sensor_history(
+                hass, ["sensor.ph"], "30m", {"sensor.ph": "pH"}, {}
+            )
+        )
+        self.assertIn("recorder history is unavailable", missing_recorder)
+
+    def test_fetch_sensor_history_uses_recorder(self):
+        base = datetime.now(timezone.utc) - timedelta(minutes=20)
+        hass = _FakeHass()
+        hass.config = types.SimpleNamespace(components={"recorder"})
+
+        class _FakeRecorderInstance:
+            async def async_add_executor_job(self, func, *args):
+                return func(*args)
+
+        recorder_mod = types.ModuleType("homeassistant.components.recorder")
+        recorder_mod.get_instance = lambda _hass: _FakeRecorderInstance()
+        history_mod = types.ModuleType("homeassistant.components.recorder.history")
+        history_mod.get_significant_states = lambda *_args, **_kwargs: {
+            "sensor.ph": [
+                types.SimpleNamespace(
+                    state="7.35",
+                    last_updated=base,
+                    attributes={},
+                ),
+                types.SimpleNamespace(
+                    state="7.45",
+                    last_updated=base + timedelta(minutes=15),
+                    attributes={},
+                ),
+            ]
+        }
+        sys.modules["homeassistant.components.recorder"] = recorder_mod
+        sys.modules["homeassistant.components.recorder.history"] = history_mod
+        try:
+            result = self._run(
+                integration._async_fetch_sensor_history(
+                    hass,
+                    ["sensor.ph"],
+                    "30m",
+                    {"sensor.ph": "pH"},
+                    {"sensor.ph": ""},
+                )
+            )
+        finally:
+            sys.modules.pop("homeassistant.components.recorder", None)
+            sys.modules.pop("homeassistant.components.recorder.history", None)
+
+        self.assertIn("Window: Last 30 minutes (UTC timestamps)", result)
+        self.assertIn("pH: 2 samples", result)
+        self.assertIn("delta +0.1", result)
 
 
 class TestStaticAssets(unittest.TestCase):

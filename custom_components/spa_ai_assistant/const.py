@@ -20,6 +20,18 @@ CONF_ADDITIONAL_SENSORS = "additional_sensors"
 
 CONF_QUESTION = "question"
 CONF_ADDITIONAL_READINGS = "additional_readings"
+CONF_HISTORY_WINDOW = "history_window"
+
+HISTORY_WINDOW_NONE = "none"
+HISTORY_WINDOWS: dict[str, tuple[str, int]] = {
+    HISTORY_WINDOW_NONE: ("None (current readings only)", 0),
+    "30m": ("Last 30 minutes", 30),
+    "6h": ("Last 6 hours", 6 * 60),
+    "24h": ("Last 24 hours", 24 * 60),
+    "72h": ("Last 3 days", 72 * 60),
+    "7d": ("Last 7 days", 7 * 24 * 60),
+}
+MAX_HISTORY_TREND_POINTS = 8
 
 SERVICE_GENERATE_ADVICE = "generate_advice"
 SERVICE_GET_LATEST_ADVICE = "get_latest_advice"

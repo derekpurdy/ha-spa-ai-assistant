@@ -284,7 +284,8 @@ class SpaAIAssistantPanel extends HTMLElement {
             margin: 0 0 7px;
           }
 
-          textarea {
+          textarea,
+          select {
             appearance: none;
             background: var(--secondary-background-color);
             border: 1px solid var(--divider-color);
@@ -293,11 +294,29 @@ class SpaAIAssistantPanel extends HTMLElement {
             display: block;
             font: inherit;
             line-height: 1.5;
-            min-height: 118px;
             padding: 12px 14px;
-            resize: vertical;
             transition: border-color 120ms ease;
             width: 100%;
+          }
+
+          textarea {
+            min-height: 118px;
+            resize: vertical;
+          }
+
+          select {
+            cursor: pointer;
+            padding-inline-end: 36px;
+            background-image: linear-gradient(45deg, transparent 50%, var(--secondary-text-color) 50%),
+              linear-gradient(135deg, var(--secondary-text-color) 50%, transparent 50%);
+            background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+            background-repeat: no-repeat;
+            background-size: 5px 5px, 5px 5px;
+          }
+
+          .history-field {
+            margin-top: 16px;
+            max-width: 360px;
           }
 
           textarea::placeholder {
@@ -305,7 +324,8 @@ class SpaAIAssistantPanel extends HTMLElement {
             opacity: 0.8;
           }
 
-          textarea:focus-visible {
+          textarea:focus-visible,
+          select:focus-visible {
             border-color: var(--primary-color);
             outline: 2px solid var(--primary-color);
             outline-offset: 2px;
@@ -722,6 +742,24 @@ class SpaAIAssistantPanel extends HTMLElement {
                     Add measurements that do not have a configured sensor.
                   </p>
                 </div>
+              </div>
+              <div class="field history-field">
+                <label for="history-window">
+                  Include recent sensor history <span>(optional)</span>
+                </label>
+                <select id="history-window" aria-describedby="history-hint">
+                  <option value="none" selected>None (current readings only)</option>
+                  <option value="30m">Last 30 minutes</option>
+                  <option value="6h">Last 6 hours</option>
+                  <option value="24h">Last 24 hours (recommended for trends)</option>
+                  <option value="72h">Last 3 days</option>
+                  <option value="7d">Last 7 days</option>
+                </select>
+                <p class="field-hint" id="history-hint">
+                  Summarized sensor trends (start, latest, min, max, average, and
+                  sampled points) are sent to the AI provider. 24 hours is usually
+                  more informative than 30 minutes for slow pH/ORP changes.
+                </p>
               </div>
               <div class="form-footer">
                 <p class="form-note">
@@ -1410,6 +1448,7 @@ class SpaAIAssistantPanel extends HTMLElement {
     const additionalReadings = this.shadowRoot
       .getElementById("additional-readings")
       .value.trim();
+    const historyWindow = this.shadowRoot.getElementById("history-window").value;
 
     this._userInteractedWithAdvice = true;
     button.disabled = true;
@@ -1423,6 +1462,7 @@ class SpaAIAssistantPanel extends HTMLElement {
         {
           question,
           additional_readings: additionalReadings,
+          history_window: historyWindow,
         },
         undefined,
         false,

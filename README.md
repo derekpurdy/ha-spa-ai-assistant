@@ -57,7 +57,11 @@ their ideal range and are highlighted in yellow when slightly outside spec
 or above 7.8 pH, or below 450 or above 850 mV ORP). The status pill indicates when
 a primary sensor is unavailable. Ask a specific
 question and add manually measured results that do not have sensors, or leave
-the question blank for an assessment based on available information. Select
+the question blank for an assessment based on available information. You can
+also choose an optional **Include recent sensor history** window (30 minutes,
+6 hours, 24 hours, 3 days, or 7 days) to include summarized recorder trends
+alongside current readings; 24 hours is usually more informative than 30 minutes
+for slow pH and ORP drift. Select
 **Analyze water readings** to send the information to the configured AI Task
 entity. The most recent saved assessment and its timestamp are restored when you
 reopen the panel, and a **Copy** button lets you copy the assessment text. The
@@ -72,7 +76,8 @@ test kit before acting. The integration does not provide exact chemical dosing
 quantities or control spa equipment. Water-care advice ends with a brief,
 friendly wish for your spa time. The selected AI provider receives
 configured sensor states, manually entered readings, your optional question or
-requested analysis, and saved conversation history when you request advice.
+requested analysis, any selected sensor history summary, and saved conversation
+history when you request advice.
 
 ## Conversation memory
 
@@ -103,6 +108,7 @@ identify what cannot be determined. It returns the generated text in its
 action: spa_ai_assistant.generate_advice
 data:
   question: "What should I check based on today's readings?"
+  history_window: "24h"
   additional_readings: |
     Total alkalinity: 80 ppm
     Combined chlorine: 0.5 ppm

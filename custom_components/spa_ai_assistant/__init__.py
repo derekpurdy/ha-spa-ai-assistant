@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +30,7 @@ from .const import (
     CONF_ADDITIONAL_READINGS,
     CONF_ADDITIONAL_SENSORS,
     CONF_AI_TASK_ENTITY,
+    CONF_HISTORY_WINDOW,
     CONF_ORP_SENSOR,
     CONF_PH_SENSOR,
     CONF_QUESTION,
@@ -35,7 +38,10 @@ from .const import (
     CONF_TEMPERATURE_UNIT,
     CONF_WATER_TEMPERATURE_SENSOR,
     DOMAIN,
+    HISTORY_WINDOW_NONE,
+    HISTORY_WINDOWS,
     INTEGRATION_NAME,
+    MAX_HISTORY_TREND_POINTS,
     MAX_MEMORY_CONTEXT_CHARS,
     PANEL_STATIC_URL,
     PANEL_URL_PATH,
@@ -105,6 +111,138 @@ def _format_additional_sensor(hass: HomeAssistant, entity_id: str) -> str:
     name = state.attributes.get("friendly_name", entity_id)
     unit = state.attributes.get("unit_of_measurement") or ""
     return f"{name}: {state.state} {unit}".strip()
+
+
+def _sample_points(
+    points: list[tuple[datetime, float]], max_points: int
+) -> list[tuple[datetime, float]]:
+    """Evenly downsample ordered points while keeping endpoints."""
+    if len(points) <= max_points or max_points <= 2:
+        return points if len(points) <= max_points else [points[0], points[-1]]
+    step = (len(points) - 1) / (max_points - 1)
+    indices = [round(i * step) for i in range(max_points)]
+    return [points[index] for index in dict.fromkeys(indices)]
+
+
+def _summarize_sensor_history(
+    label: str,
+    entity_id: str,
+    states: list[Any],
+    fallback_unit: str,
+) -> str:
+    """Build a compact text summary of numeric recorder history for one sensor."""
+    numeric_points: list[tuple[datetime, float]] = []
+    unavailable_count = 0
+    unit = fallback_unit
+    for state in states:
+        raw_state = getattr(state, "state", None)
+        if raw_state in (None, "", STATE_UNKNOWN, STATE_UNAVAILABLE):
+            unavailable_count += 1
+            continue
+        try:
+            value = float(raw_state)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(value):
+            continue
+        timestamp = getattr(state, "last_updated", None) or getattr(
+            state, "last_changed", None
+        )
+        if timestamp is None:
+            continue
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        else:
+            timestamp = timestamp.astimezone(timezone.utc)
+        attrs = getattr(state, "attributes", None) or {}
+        unit = unit or attrs.get("unit_of_measurement") or ""
+        numeric_points.append((timestamp, value))
+
+    if not numeric_points:
+        return f"{label} ({entity_id}): no numeric history in this window."
+
+    numeric_points.sort(key=lambda item: item[0])
+    values = [value for _, value in numeric_points]
+    start_ts, start_val = numeric_points[0]
+    end_ts, end_val = numeric_points[-1]
+    min_val = min(values)
+    max_val = max(values)
+    avg_val = sum(values) / len(values)
+    delta = end_val - start_val
+    unit_suffix = f" {unit}" if unit else ""
+
+    sampled = _sample_points(numeric_points, MAX_HISTORY_TREND_POINTS)
+    trend = ", ".join(
+        f"{ts.strftime('%m-%d %H:%MZ')} {val:g}" for ts, val in sampled
+    )
+    gap_note = (
+        f", {unavailable_count} unavailable/unknown"
+        if unavailable_count
+        else ""
+    )
+    return (
+        f"{label}{unit_suffix and f' ({unit})'}: "
+        f"{len(numeric_points)} samples{gap_note}; "
+        f"start {start_val:g} ({start_ts.strftime('%m-%d %H:%MZ')}), "
+        f"latest {end_val:g} ({end_ts.strftime('%m-%d %H:%MZ')}), "
+        f"delta {delta:+g}{unit_suffix}, "
+        f"min {min_val:g}, max {max_val:g}, avg {avg_val:.2f}. "
+        f"Trend (UTC): {trend}"
+    )
+
+
+async def _async_fetch_sensor_history(
+    hass: HomeAssistant,
+    entity_ids: list[str],
+    window_key: str,
+    sensor_labels: dict[str, str],
+    fallback_units: dict[str, str],
+) -> str:
+    """Fetch and summarize recent Home Assistant recorder history."""
+    if not window_key or window_key == HISTORY_WINDOW_NONE:
+        return ""
+    window = HISTORY_WINDOWS.get(window_key)
+    if window is None:
+        return ""
+
+    label, minutes = window
+    if "recorder" not in getattr(hass.config, "components", ()):
+        return f"Requested window ({label}), but Home Assistant recorder history is unavailable."
+
+    from homeassistant.components.recorder import get_instance
+    from homeassistant.components.recorder.history import get_significant_states
+
+    end_time = datetime.now(timezone.utc)
+    start_time = end_time - timedelta(minutes=minutes)
+    unique_ids = list(dict.fromkeys(entity_id for entity_id in entity_ids if entity_id))
+    if not unique_ids:
+        return ""
+
+    try:
+        history_map = await get_instance(hass).async_add_executor_job(
+            partial(
+                get_significant_states,
+                hass,
+                start_time,
+                end_time,
+                entity_ids=unique_ids,
+                include_start_time_state=True,
+                significant_changes_only=False,
+            )
+        )
+    except Exception:
+        return f"Requested window ({label}), but sensor history could not be loaded."
+
+    summaries = [
+        _summarize_sensor_history(
+            sensor_labels.get(entity_id, entity_id),
+            entity_id,
+            history_map.get(entity_id, []),
+            fallback_units.get(entity_id, ""),
+        )
+        for entity_id in unique_ids
+    ]
+    return f"Window: {label} (UTC timestamps)\n" + "\n".join(summaries)
 
 
 def _format_memory(exchanges: list[dict[str, str]]) -> str:
@@ -191,11 +329,48 @@ async def _async_generate_advice_with_memory(
         f"ORP: {orp_value:g} {orp_unit}\n"
         f"{sensor_readings}"
     )
+    history_window = call.data.get(CONF_HISTORY_WINDOW, HISTORY_WINDOW_NONE)
+    sensor_labels = {
+        config[CONF_PH_SENSOR]: "pH",
+        config[CONF_ORP_SENSOR]: "ORP",
+    }
+    fallback_units = {
+        config[CONF_PH_SENSOR]: ph_unit,
+        config[CONF_ORP_SENSOR]: orp_unit,
+    }
+    for entity_id in additional_sensor_ids:
+        state = call.hass.states.get(entity_id)
+        sensor_labels[entity_id] = (
+            state.attributes.get("friendly_name", entity_id)
+            if state is not None
+            else entity_id
+        )
+        fallback_units[entity_id] = (
+            state.attributes.get("unit_of_measurement") or ""
+            if state is not None
+            else ""
+        )
+    history_summary = await _async_fetch_sensor_history(
+        call.hass,
+        [config[CONF_PH_SENSOR], config[CONF_ORP_SENSOR], *additional_sensor_ids],
+        history_window,
+        sensor_labels,
+        fallback_units,
+    )
+    history_section = (
+        f"Historical sensor trends (background context, not current values):\n"
+        f"{history_summary}\n\n"
+        if history_summary
+        else ""
+    )
     previous_memory = _format_memory(await runtime.memory.async_get_exchanges())
     instructions = (
         "Answer only questions about Arctic Spas hot tubs and Arctic Spas "
         "products. Interpret the current sensor readings and any user-entered "
         "test results together to give concise, cautious water-care guidance. "
+        "If historical sensor trends are included, use them to identify drift, "
+        "spikes, recovery, or sustained out-of-range conditions without "
+        "treating historical points as current values. "
         "Structure the reply for quick scanning: begin with a one- or "
         "two-sentence takeaway, then use short Markdown headings and concise "
         "bullets for relevant findings and next steps. Avoid repeating values "
@@ -220,6 +395,7 @@ async def _async_generate_advice_with_memory(
         f"{previous_memory or 'No previous exchanges.'}\n\n"
         "Current sensor readings:\n"
         f"{current_sensor_readings}\n\n"
+        f"{history_section}"
         "Additional user-entered test readings (not independently verified):\n"
         f"{additional_readings or 'None provided.'}\n\n"
         f"User's question or requested analysis:\n{user_request}"
@@ -290,6 +466,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             {
                 probatio.Optional(CONF_QUESTION, default=""): cv.string,
                 probatio.Optional(CONF_ADDITIONAL_READINGS, default=""): cv.string,
+                probatio.Optional(
+                    CONF_HISTORY_WINDOW, default=HISTORY_WINDOW_NONE
+                ): probatio.In(HISTORY_WINDOWS),
             }
         ),
         supports_response=SupportsResponse.ONLY,

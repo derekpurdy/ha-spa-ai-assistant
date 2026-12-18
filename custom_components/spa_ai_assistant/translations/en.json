@@ -66,6 +66,10 @@
         "additional_readings": {
           "name": "Additional water test readings",
           "description": "Optional manually measured values that are not available as configured sensors."
+        },
+        "history_window": {
+          "name": "Include recent sensor history",
+          "description": "Optionally include summarized Home Assistant recorder history for configured sensors (24h is recommended for slow pH/ORP trends)."
         }
       }
     },
