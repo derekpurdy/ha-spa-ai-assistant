@@ -1,11 +1,11 @@
 generate_advice:
   name: Generate water-care advice
-  description: Ask the configured AI Task entity to assess spa readings and your question using Arctic Spas product guidance.
+  description: Assess current spa readings using Arctic Spas product guidance, optionally considering a question and additional manual readings.
   fields:
     question:
-      name: Question
-      description: What you want the AI Task entity to assess or explain.
-      required: true
+      name: Question (optional)
+      description: Leave blank for an assessment based on available readings and information.
+      required: false
       selector:
         text:
           multiline: true

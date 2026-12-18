@@ -6,8 +6,9 @@ behavior, frontend requirements, and validation commands.
 Before changing the integration, inspect the related config flow, service,
 panel, translations, and README together. Keep the configured AI Task and
 sensor entity IDs consistent across all of them. Preserve configured optional
-water sensors, the user's question, and manually entered readings when
-updating the AI request contract.
+water sensors, an optional user question, and manually entered readings when
+updating the AI request contract. If no question is provided, request an
+assessment based on the current available information.
 
 Keep conversation memory in private Home Assistant storage, retain only the
 latest 20 exchanges, and preserve the clear-memory control. Explain that prior

@@ -38,9 +38,10 @@ Use the integration's **Configure** option to change the selected entities.
 ## Sidebar panel
 
 The panel features a friendly cartoon polar bear and shows the current state
-and unit of your selected sensors. Ask a question, and add any manually
-measured results that do not have sensors.
-Select **Get water care advice** to send the readings and question to the
+and unit of your selected sensors. You can ask a specific question and add
+manually measured results that do not have sensors. Leave the question blank
+to have the helper assess the current readings and other available information.
+Select **Get water care advice** to send the available information to the
 configured AI Task entity.
 
 The result is general information, not a substitute for testing the water or
@@ -49,28 +50,30 @@ with Arctic Spas products; it does not recommend or provide instructions for
 other brands. Verify readings with an appropriate test kit before acting. The
 helper does not provide exact chemical dosing quantities or control spa
 equipment. The selected AI provider receives configured sensor states,
-manually entered readings, your question, and saved conversation history when
-you request advice.
+manually entered readings, your optional question or requested analysis, and
+saved conversation history when you request advice.
 
 ## Conversation memory
 
 The integration stores the latest 20 completed exchanges in Home Assistant's
-local `.storage` directory. This shared spa memory includes your question,
-sensor readings, manually entered results, and the AI response. Recent history
-is included as context in future requests; old readings are treated as history,
-not as current values. Up to 12,000 characters of recent memory are included in
-each AI request. The saved memory is shared by Home Assistant users for this
-configured spa.
+local `.storage` directory. This shared spa memory includes your question or
+requested analysis, sensor readings, manually entered results, and the AI
+response. Recent history is included as context in future requests; old
+readings are treated as history, not as current values. Up to 12,000 characters
+of recent memory are included in each AI request. The saved memory is shared
+by Home Assistant users for this configured spa.
 
 Use **Clear saved memory** in the sidebar, or call
 `arctic_spa_ai_helper.clear_memory`, to delete it. When generating advice, the
 selected AI provider receives the recent conversation context as well as the
-current readings and question.
+current readings and optional question or requested analysis.
 
 ## Service
 
-The `arctic_spa_ai_helper.generate_advice` service accepts a required question
-and optional manually entered readings. It returns the generated text in its
+The `arctic_spa_ai_helper.generate_advice` service accepts an optional question
+and optional manually entered readings. If the question is omitted or blank,
+the helper asks the AI Task entity to assess the available information and
+identify what cannot be determined. It returns the generated text in its
 `advice` response field:
 
 ```yaml

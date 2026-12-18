@@ -27,7 +27,7 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
           :host {
             color: var(--primary-text-color);
             display: block;
-            padding: 24px;
+            padding: clamp(16px, 2.5vw, 20px);
           }
 
           main {
@@ -38,18 +38,29 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
           .mascot-header {
             align-items: center;
             display: flex;
-            gap: 20px;
-            margin-bottom: 16px;
+            gap: 16px;
+            margin-bottom: 12px;
           }
 
           .bear-mascot {
-            flex: 0 0 112px;
-            height: 112px;
-            width: 112px;
+            flex: 0 0 88px;
+            height: 88px;
+            width: 88px;
           }
 
           .mascot-header h1 {
-            margin-top: 0;
+            font-size: 1.5rem;
+            line-height: 1.2;
+            margin: 0 0 4px;
+          }
+
+          .mascot-header p {
+            margin: 0;
+          }
+
+          p {
+            line-height: 1.45;
+            margin: 8px 0;
           }
 
           @media (max-width: 480px) {
@@ -58,29 +69,34 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
             }
 
             .bear-mascot {
-              flex-basis: 88px;
-              height: 88px;
-              width: 88px;
+              flex-basis: 72px;
+              height: 72px;
+              width: 72px;
             }
           }
 
           .readings {
             display: grid;
-            gap: 16px;
+            gap: 12px;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            margin: 24px 0;
+            margin: 16px 0;
           }
 
           .reading {
             background: var(--card-background-color);
             border: 1px solid var(--divider-color);
             border-radius: var(--ha-card-border-radius, 12px);
-            padding: 16px;
+            padding: 14px;
+          }
+
+          .reading h2 {
+            font-size: 1.05rem;
+            margin: 0;
           }
 
           .value {
-            font-size: 1.5rem;
-            margin: 8px 0 0;
+            font-size: 1.4rem;
+            margin: 6px 0 0;
           }
 
           button {
@@ -103,7 +119,7 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
             background: var(--secondary-background-color);
             border: 1px solid var(--divider-color);
             color: var(--primary-text-color);
-            margin-top: 16px;
+            margin-top: 12px;
           }
 
           .message {
@@ -114,8 +130,8 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
 
           label {
             display: block;
-            font-weight: 500;
-            margin: 20px 0 8px;
+            font-weight: 600;
+            margin: 16px 0 6px;
           }
 
           textarea {
@@ -125,18 +141,29 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
             box-sizing: border-box;
             color: var(--primary-text-color);
             font: inherit;
-            min-height: 88px;
-            padding: 12px;
+            min-height: 80px;
+            padding: 10px 12px;
             resize: vertical;
             width: 100%;
           }
 
           #additional-readings {
-            min-height: 64px;
+            min-height: 60px;
           }
 
           .hint {
             color: var(--secondary-text-color);
+            font-size: 0.9rem;
+          }
+
+          #additional-sensors h2 {
+            font-size: 1.05rem;
+            margin: 16px 0 8px;
+          }
+
+          #additional-sensor-values {
+            margin: 0;
+            padding-left: 20px;
           }
 
           .error {
@@ -151,8 +178,17 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
               role="img"
               aria-labelledby="polar-bear-title"
             >
-              <title id="polar-bear-title">Friendly cartoon polar bear</title>
+              <title id="polar-bear-title">
+                Friendly polar bear relaxing in a hot tub
+              </title>
               <circle cx="80" cy="80" r="76" fill="#E8F4F7" />
+              <path
+                d="M59 31c-5-5 5-7 0-13m21 13c-5-5 5-7 0-13m21 13c-5-5 5-7 0-13"
+                fill="none"
+                stroke="#8CBCC8"
+                stroke-linecap="round"
+                stroke-width="3"
+              />
               <g
                 fill="#F9FCFD"
                 stroke="#526A72"
@@ -160,7 +196,6 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
                 stroke-linejoin="round"
                 stroke-width="3"
               >
-                <ellipse cx="80" cy="124" rx="38" ry="27" />
                 <circle cx="50" cy="48" r="18" />
                 <circle cx="110" cy="48" r="18" />
                 <ellipse cx="80" cy="75" rx="43" ry="40" />
@@ -180,23 +215,48 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
                 stroke-width="2.5"
               />
               <path
-                d="M45 108c21 12 49 12 70 0l-4 13c-20 12-42 12-62 0z"
+                d="M25 113c15-10 95-10 110 0l-8 33c-26 13-68 13-94 0z"
                 fill="#5C9EAE"
                 stroke="#526A72"
                 stroke-linejoin="round"
-                stroke-width="2.5"
+                stroke-width="3"
               />
               <path
-                d="m103 119 8 19 10-17"
-                fill="#5C9EAE"
-                stroke="#526A72"
+                d="M39 132c23 8 59 8 82 0"
+                fill="none"
+                stroke="#8CC5D0"
                 stroke-linecap="round"
-                stroke-linejoin="round"
                 stroke-width="2.5"
               />
+              <ellipse
+                cx="80"
+                cy="113"
+                rx="55"
+                ry="15"
+                fill="#D6E9EE"
+                stroke="#526A72"
+                stroke-width="3"
+              />
+              <ellipse cx="80" cy="112" rx="46" ry="8" fill="#9ED9E5" />
+              <path
+                d="M48 112c7-4 13 4 20 0s13 4 20 0 13 4 24 0"
+                fill="none"
+                stroke="#5C9EAE"
+                stroke-linecap="round"
+                stroke-width="2"
+              />
+              <g
+                fill="#F9FCFD"
+                stroke="#526A72"
+                stroke-linejoin="round"
+                stroke-width="2.5"
+              >
+                <ellipse cx="38" cy="112" rx="10" ry="6" />
+                <ellipse cx="122" cy="112" rx="10" ry="6" />
+              </g>
             </svg>
             <div>
-              <h1>Arctic Spa water care</h1>
+              <h1>Arctic Spa Water Care Assistant</h1>
               <p>Hi! I'm your friendly spa-water helper.</p>
             </div>
           </header>
@@ -220,8 +280,15 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
             <h2>Other configured sensor readings</h2>
             <ul id="additional-sensor-values"></ul>
           </section>
-          <label for="question">What would you like to know?</label>
-          <textarea id="question" required></textarea>
+          <label for="question">Question (optional)</label>
+          <textarea
+            id="question"
+            placeholder="Leave blank to analyze current readings and available information."
+          ></textarea>
+          <p class="hint">
+            Ask something specific, or leave this blank for an assessment based
+            on what is currently known.
+          </p>
           <label for="additional-readings">Other water test readings (optional)</label>
           <textarea
             id="additional-readings"
@@ -302,13 +369,6 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
     const additionalReadings = this.shadowRoot
       .getElementById("additional-readings")
       .value.trim();
-
-    if (!question) {
-      status.classList.add("error");
-      status.textContent = "Enter a question about your spa water.";
-      this.shadowRoot.getElementById("question").focus();
-      return;
-    }
 
     button.disabled = true;
     status.classList.remove("error");

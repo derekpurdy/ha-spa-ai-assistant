@@ -100,7 +100,7 @@ def _format_memory(exchanges: list[dict[str, str]]) -> str:
     length = 0
     for exchange in reversed(exchanges):
         block = (
-            f"Question: {exchange['question']}\n"
+            f"User request: {exchange['question']}\n"
             f"Sensor readings at that time:\n{exchange['sensor_readings']}\n"
             "Additional user-entered readings:\n"
             f"{exchange['additional_readings']}\n"
@@ -139,9 +139,11 @@ async def _async_generate_advice_with_memory(
 ) -> ServiceResponse:
     """Generate advice with serialized access to shared conversation memory."""
     config = _entry_config(runtime.entry)
-    question = call.data[CONF_QUESTION].strip()
-    if not question:
-        raise HomeAssistantError("Enter a question about your spa water.")
+    question = call.data.get(CONF_QUESTION, "").strip()
+    user_request = question or (
+        "Assess the current spa water using the available readings and "
+        "information."
+    )
 
     ph_value, ph_unit = _read_sensor_value(
         call.hass, config[CONF_PH_SENSOR], "pH"
@@ -170,6 +172,10 @@ async def _async_generate_advice_with_memory(
         "Answer only questions about Arctic Spas hot tubs and Arctic Spas "
         "products. Interpret the current sensor readings and any user-entered "
         "test results together to give concise, cautious water-care guidance. "
+        "Always provide the most useful assessment supported by the available "
+        "information. If no explicit question is supplied, assess the current "
+        "readings and user-entered results, explain what can and cannot be "
+        "concluded, and identify any additional measurements that would help. "
         "Do not recommend, compare, or give product instructions for other "
         "brands. If asked about another brand or an unrelated topic, politely "
         "explain that this helper only assists with Arctic Spas products. "
@@ -187,7 +193,7 @@ async def _async_generate_advice_with_memory(
         f"{current_sensor_readings}\n\n"
         "Additional user-entered test readings (not independently verified):\n"
         f"{additional_readings or 'None provided.'}\n\n"
-        f"User's question:\n{question}"
+        f"User's question or requested analysis:\n{user_request}"
     )
 
     response = await call.hass.services.async_call(
@@ -207,7 +213,7 @@ async def _async_generate_advice_with_memory(
         raise HomeAssistantError("The AI Task entity returned no advice.")
 
     await runtime.memory.async_add_exchange(
-        question=question,
+        question=user_request,
         sensor_readings=current_sensor_readings,
         additional_readings=additional_readings,
         advice=advice,
@@ -240,7 +246,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         _async_generate_advice,
         schema=probatio.Schema(
             {
-                probatio.Required(CONF_QUESTION): cv.string,
+                probatio.Optional(CONF_QUESTION, default=""): cv.string,
                 probatio.Optional(CONF_ADDITIONAL_READINGS, default=""): cv.string,
             }
         ),

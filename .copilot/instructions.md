@@ -5,20 +5,22 @@
 This repository is a custom Home Assistant integration named
 `arctic_spa_ai_helper`. Its sidebar panel displays configured pH and ORP sensor
 states, optional additional sensor states, and calls a selected AI Task entity
-with the user's question and optional manually entered test readings.
+with an optional user question and optional manually entered test readings.
 
 ## Implementation rules
 
 - Read [AGENTS.md](../AGENTS.md) before changing integration behavior.
 - Preserve the interactive helper workflow: current configured sensor values,
-  the user's question, and optional manual results such as alkalinity, salt
-  ppm, or combined chlorine.
+  the user's optional question, and optional manual results such as alkalinity,
+  salt ppm, or combined chlorine. If no question is supplied, request an
+  assessment based on current available information.
 - Follow current Home Assistant integration and custom-panel APIs. Prefer
   Home Assistant services and selectors over custom API calls.
 - Keep setup, options, translations, service metadata, panel configuration,
   and README examples in sync.
-- Keep question and manually entered readings in both the panel and service
-  contract; include optional configured sensor readings with the AI request.
+- Keep the optional question and manually entered readings in both the panel
+  and service contract; include optional configured sensor readings with the
+  AI request.
 - Persist the latest 20 exchanges in private Home Assistant storage and send
   recent exchanges as future request context. Preserve the shared-spa scope and
   the clear-memory action.

@@ -4,7 +4,7 @@
 
 This repository contains the `arctic_spa_ai_helper` custom Home Assistant
 integration. It uses an existing AI Task entity to generate water-care guidance
-from user-selected spa sensor states and the user's question or manually
+from user-selected spa sensor states, an optional user question, and manually
 entered water-test readings.
 
 - `custom_components/arctic_spa_ai_helper/manifest.json` defines the
@@ -19,16 +19,19 @@ entered water-test readings.
 ## Home Assistant behavior
 
 - Product direction: the sidebar is an interactive water-care helper. Each
-  request includes current configured sensor values and the user's question.
+  request includes current configured sensor values and optionally the user's
+  question. If no question is supplied, assess the available current readings
+  and explain what can and cannot be concluded.
   Users can enter missing test results such as alkalinity, salt ppm, or
   combined chlorine when no sensor provides them.
 - Use the configured AI Task entity only for `ai_task.generate_data`; do not
   create a new AI provider or bypass Home Assistant's AI Task service.
-- Read current sensor states when the user requests advice. Do not cache sensor
+- Read current sensor states whenever advice is requested. Do not cache sensor
   values or fetch them through an Arctic Spa-specific API.
-- Include the user's question and any manually entered water-test results in
-  the AI Task request. Clearly distinguish user-entered values from sensor
-  readings.
+- Include the user's question when provided and any manually entered
+  water-test results in the AI Task request. When no question is provided,
+  request an assessment based on available information. Clearly distinguish
+  user-entered values from sensor readings.
 - Persist the latest 20 completed exchanges in private Home Assistant storage
   and include recent history as context on later requests. Keep the memory
   shared for this configured spa and provide a clear-memory control.
@@ -58,7 +61,7 @@ entered water-test readings.
   Assistant theme variables.
 - Show loading and error states. Do not display success when the AI service
   fails or returns an empty result.
-- Include accessible inputs for the question and manual readings.
+- Include accessible inputs for the optional question and manual readings.
 - Remove the registered panel when the config entry unloads.
 
 ## Validation
