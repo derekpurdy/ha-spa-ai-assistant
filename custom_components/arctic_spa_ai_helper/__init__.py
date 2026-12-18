@@ -42,7 +42,7 @@ from .const import (
 from .memory import SpaConversationMemory
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PANEL_FILE = Path(__file__).parent / "www" / "panel.js"
+PANEL_DIRECTORY = Path(__file__).parent / "www"
 
 
 @dataclass(slots=True)
@@ -229,7 +229,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         [
             StaticPathConfig(
                 PANEL_STATIC_URL,
-                str(PANEL_FILE),
+                str(PANEL_DIRECTORY),
                 cache_headers=False,
             )
         ]
