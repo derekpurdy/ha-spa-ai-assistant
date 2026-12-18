@@ -1,0 +1,65 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Arctic Spa AI Helper is already configured."
+    },
+    "step": {
+      "user": {
+        "title": "Configure Arctic Spa AI Helper",
+        "description": "Choose a data-generating AI Task entity and the pH and ORP sensor entities to read.",
+        "data": {
+          "ai_task_entity": "AI Task entity",
+          "ph_sensor": "pH sensor",
+          "orp_sensor": "ORP sensor",
+          "additional_sensors": "Other spa water sensors"
+        },
+        "data_description": {
+          "ai_task_entity": "Select an AI Task entity that supports generating data.",
+          "ph_sensor": "Select the sensor that reports the spa water pH.",
+          "orp_sensor": "Select the sensor that reports the spa water ORP.",
+          "additional_sensors": "Optional sensors for other spa water readings, such as alkalinity or salt."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Arctic Spa AI Helper options",
+        "description": "Choose the AI Task entity and the pH and ORP sensor entities.",
+        "data": {
+          "ai_task_entity": "AI Task entity",
+          "ph_sensor": "pH sensor",
+          "orp_sensor": "ORP sensor",
+          "additional_sensors": "Other spa water sensors"
+        },
+        "data_description": {
+          "ai_task_entity": "Select an AI Task entity that supports generating data.",
+          "ph_sensor": "Select the sensor that reports the spa water pH.",
+          "orp_sensor": "Select the sensor that reports the spa water ORP.",
+          "additional_sensors": "Optional sensors for other spa water readings, such as alkalinity or salt."
+        }
+      }
+    }
+  },
+  "services": {
+    "generate_advice": {
+      "name": "Generate water-care advice",
+      "description": "Ask the configured AI Task entity to assess spa readings and your question using Arctic Spas product guidance.",
+      "fields": {
+        "question": {
+          "name": "Question",
+          "description": "What you want the AI Task entity to assess or explain."
+        },
+        "additional_readings": {
+          "name": "Additional water test readings",
+          "description": "Optional manually measured values that are not available as configured sensors."
+        }
+      }
+    },
+    "clear_memory": {
+      "name": "Clear conversation memory",
+      "description": "Delete the locally stored spa questions, readings, and AI responses."
+    }
+  }
+}

@@ -1,0 +1,49 @@
+# Copilot instructions
+
+## Scope
+
+This repository is a custom Home Assistant integration named
+`arctic_spa_ai_helper`. Its sidebar panel displays configured pH and ORP sensor
+states, optional additional sensor states, and calls a selected AI Task entity
+with the user's question and optional manually entered test readings.
+
+## Implementation rules
+
+- Read [AGENTS.md](../AGENTS.md) before changing integration behavior.
+- Preserve the interactive helper workflow: current configured sensor values,
+  the user's question, and optional manual results such as alkalinity, salt
+  ppm, or combined chlorine.
+- Follow current Home Assistant integration and custom-panel APIs. Prefer
+  Home Assistant services and selectors over custom API calls.
+- Keep setup, options, translations, service metadata, panel configuration,
+  and README examples in sync.
+- Keep question and manually entered readings in both the panel and service
+  contract; include optional configured sensor readings with the AI request.
+- Persist the latest 20 exchanges in private Home Assistant storage and send
+  recent exchanges as future request context. Preserve the shared-spa scope and
+  the clear-memory action.
+- Treat saved readings as historical, not current. Document that conversation
+  context is sent to the selected AI Task provider.
+- Read sensor states at request time. Reject unknown, unavailable, malformed,
+  and non-finite readings; do not silently substitute values.
+- Mark unavailable optional readings as unavailable rather than sending stale
+  values.
+- Keep this integration read-only. Do not implement device control, chemical
+  dosing, or automatic treatment.
+- Limit product-specific assistance to Arctic Spas products. Do not recommend
+  or provide instructions for other brands, and politely decline unrelated
+  requests.
+- Treat provider output as untrusted text. Render it with `textContent`, never
+  by inserting it as HTML.
+- Use clear loading and error states and preserve the user's configuration
+  when changing options.
+
+## Validation
+
+- Run Python syntax checks and `git diff --check`.
+- Run `node --check` for the panel when Node.js is available.
+- Add focused tests for new behavior when a Home Assistant test environment is
+  present.
+- Update `README.md` for user-visible changes.
+- Keep user-facing replies friendly and include a warm wish that the user
+  enjoys their time in the spa.

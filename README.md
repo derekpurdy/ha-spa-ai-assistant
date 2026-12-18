@@ -1,2 +1,99 @@
-# ha-arctic-spa-ai-helper
-An inegration that uses your existing Home Assistant AI integration to perform tasks about self management of your Hot Tub
+# Arctic Spa AI Helper
+
+[![Add this repository to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=derekpurdy&repository=ha-arctic-spa-ai-helper&category=integration)
+
+Arctic Spa AI Helper adds a Home Assistant sidebar helper where you can ask
+questions about your spa water. It shares current pH, ORP, and any other
+configured sensor readings with a selected AI Task entity. You can also enter
+test results that do not have sensors, such as alkalinity, salt, or combined
+chlorine.
+
+## Affiliation
+
+This is an independent community project. It is not affiliated with, endorsed
+by, or sponsored by Arctic Spas.
+
+## Requirements
+
+- Home Assistant with the Arctic Spa integration providing pH and ORP sensors.
+- An AI integration that provides an AI Task entity supporting data generation.
+
+## Installation
+
+If you have HACS installed, use the button above to add this repository as a
+custom integration, then install **Arctic Spa AI Helper** from HACS and restart
+Home Assistant.
+
+For manual installation, copy `custom_components/arctic_spa_ai_helper` into
+the `custom_components` directory in your Home Assistant configuration, then
+restart Home Assistant.
+
+Add **Arctic Spa AI Helper** from **Settings > Devices & services > Add
+integration**. Select the AI Task entity and the pH and ORP sensor entities.
+You can optionally select other spa water sensors. The helper will then appear
+in the sidebar.
+
+Use the integration's **Configure** option to change the selected entities.
+
+## Sidebar panel
+
+The panel features a friendly cartoon polar bear and shows the current state
+and unit of your selected sensors. Ask a question, and add any manually
+measured results that do not have sensors.
+Select **Get water care advice** to send the readings and question to the
+configured AI Task entity.
+
+The result is general information, not a substitute for testing the water or
+following official Arctic Spas product instructions. This helper only assists
+with Arctic Spas products; it does not recommend or provide instructions for
+other brands. Verify readings with an appropriate test kit before acting. The
+helper does not provide exact chemical dosing quantities or control spa
+equipment. The selected AI provider receives configured sensor states,
+manually entered readings, your question, and saved conversation history when
+you request advice.
+
+## Conversation memory
+
+The integration stores the latest 20 completed exchanges in Home Assistant's
+local `.storage` directory. This shared spa memory includes your question,
+sensor readings, manually entered results, and the AI response. Recent history
+is included as context in future requests; old readings are treated as history,
+not as current values. Up to 12,000 characters of recent memory are included in
+each AI request. The saved memory is shared by Home Assistant users for this
+configured spa.
+
+Use **Clear saved memory** in the sidebar, or call
+`arctic_spa_ai_helper.clear_memory`, to delete it. When generating advice, the
+selected AI provider receives the recent conversation context as well as the
+current readings and question.
+
+## Service
+
+The `arctic_spa_ai_helper.generate_advice` service accepts a required question
+and optional manually entered readings. It returns the generated text in its
+`advice` response field:
+
+```yaml
+action: arctic_spa_ai_helper.generate_advice
+data:
+  question: "What should I check based on today's readings?"
+  additional_readings: |
+    Total alkalinity: 80 ppm
+    Combined chlorine: 0.5 ppm
+response_variable: water_care
+```
+
+The service response is available as `water_care.advice`. An unavailable,
+unknown, or non-numeric pH or ORP reading causes an error instead of sending
+incomplete primary readings to the AI provider. Unavailable optional sensor
+readings are identified as unavailable, not replaced with old values.
+
+## Development
+
+- Integration code: `custom_components/arctic_spa_ai_helper/`
+- Sidebar panel: `custom_components/arctic_spa_ai_helper/www/panel.js`
+- Run `python3 -m compileall custom_components/arctic_spa_ai_helper` to check
+  Python syntax.
+- Run `git diff --check` before submitting changes.
+
+See [AGENTS.md](./AGENTS.md) for project-specific development guidance.

@@ -1,0 +1,12 @@
+{
+  "domain": "arctic_spa_ai_helper",
+  "name": "Arctic Spa AI Helper",
+  "codeowners": ["@derekpurdy"],
+  "config_flow": true,
+  "dependencies": ["ai_task", "frontend", "http", "panel_custom"],
+  "documentation": "https://github.com/derekpurdy/ha-arctic-spa-ai-helper",
+  "integration_type": "helper",
+  "iot_class": "calculated",
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

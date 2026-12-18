@@ -1,0 +1,85 @@
+# Project guidance
+
+## Purpose and structure
+
+This repository contains the `arctic_spa_ai_helper` custom Home Assistant
+integration. It uses an existing AI Task entity to generate water-care guidance
+from user-selected spa sensor states and the user's question or manually
+entered water-test readings.
+
+- `custom_components/arctic_spa_ai_helper/manifest.json` defines the
+  integration and its Home Assistant dependencies.
+- `config_flow.py` collects and edits the AI Task, pH, ORP, and optional
+  additional sensor entity IDs.
+- `__init__.py` registers the response-capable service and sidebar panel.
+- `www/panel.js` implements the custom sidebar panel.
+- `translations/en.json` contains user-facing setup and service strings.
+- Keep this guidance aligned with `README.md` and `.copilot/instructions.md`.
+
+## Home Assistant behavior
+
+- Product direction: the sidebar is an interactive water-care helper. Each
+  request includes current configured sensor values and the user's question.
+  Users can enter missing test results such as alkalinity, salt ppm, or
+  combined chlorine when no sensor provides them.
+- Use the configured AI Task entity only for `ai_task.generate_data`; do not
+  create a new AI provider or bypass Home Assistant's AI Task service.
+- Read current sensor states when the user requests advice. Do not cache sensor
+  values or fetch them through an Arctic Spa-specific API.
+- Include the user's question and any manually entered water-test results in
+  the AI Task request. Clearly distinguish user-entered values from sensor
+  readings.
+- Persist the latest 20 completed exchanges in private Home Assistant storage
+  and include recent history as context on later requests. Keep the memory
+  shared for this configured spa and provide a clear-memory control.
+- Treat past readings as historical context, not as current sensor values.
+- Surface unavailable, unknown, malformed, and non-finite sensor values as
+  errors. Never substitute zero or a previous reading.
+- Treat unavailable optional sensor values as unavailable and identify them in
+  the request; never substitute a stale value.
+- The integration is read-only. Do not add spa controls, chemical dosing, or
+  unattended treatment behavior.
+- Limit product-specific advice to Arctic Spas products. Do not recommend or
+  provide instructions for other brands; politely decline unrelated requests.
+- Keep all water sensor selectors limited to `sensor` entities and the AI
+  selector limited to AI Task entities that support data generation.
+- Keep the options flow synchronized with the panel configuration and service.
+- Keep user-facing text in `translations/en.json` and service metadata in
+  `services.yaml`.
+- Let users know that sensor readings, manual test results, questions, and
+  previous responses are stored locally and sent as context to the selected AI
+  provider on later requests.
+
+## Frontend behavior
+
+- Use the Home Assistant custom-panel registration and static-path APIs.
+- Render sensor values and AI responses as text, not interpolated HTML.
+- Keep the panel keyboard-accessible, responsive, and styled with Home
+  Assistant theme variables.
+- Show loading and error states. Do not display success when the AI service
+  fails or returns an empty result.
+- Include accessible inputs for the question and manual readings.
+- Remove the registered panel when the config entry unloads.
+
+## Validation
+
+- Check Python syntax with
+  `python3 -m compileall custom_components/arctic_spa_ai_helper`.
+- Check the panel syntax with `node --check
+  custom_components/arctic_spa_ai_helper/www/panel.js` when Node.js is
+  available.
+- Validate JSON files and run `git diff --check`.
+- When a Home Assistant test environment is available, cover config flow,
+  entity selection, service response/error behavior, and panel registration.
+
+## Response style
+
+- Respond warmly and end user-facing replies with a friendly wish that the user
+  enjoys their time in the spa.
+
+## References
+
+- [Home Assistant integration file structure](https://contributors.home-assistant.io/core/integrations/file-structure/)
+- [Home Assistant config flows](https://contributors.home-assistant.io/core/integrations/config-flow/)
+- [Home Assistant AI Task entities](https://contributors.home-assistant.io/core/entities/ai-task/)
+- [Home Assistant custom panels](https://contributors.home-assistant.io/frontend/custom-ui/panel/)

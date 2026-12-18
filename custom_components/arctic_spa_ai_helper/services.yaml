@@ -1,0 +1,22 @@
+generate_advice:
+  name: Generate water-care advice
+  description: Ask the configured AI Task entity to assess spa readings and your question using Arctic Spas product guidance.
+  fields:
+    question:
+      name: Question
+      description: What you want the AI Task entity to assess or explain.
+      required: true
+      selector:
+        text:
+          multiline: true
+    additional_readings:
+      name: Additional water test readings
+      description: Optional manually measured values that are not available as configured sensors.
+      required: false
+      selector:
+        text:
+          multiline: true
+
+clear_memory:
+  name: Clear conversation memory
+  description: Delete the locally stored spa questions, readings, and AI responses.
