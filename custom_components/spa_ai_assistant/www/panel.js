@@ -207,6 +207,14 @@ class SpaAIAssistantPanel extends HTMLElement {
             transition: border-color 120ms ease;
           }
 
+          .reading-card[data-status="ideal"] {
+            border-color: var(--success-color, #4caf50);
+          }
+
+          .reading-card[data-status="ideal"] .reading-value {
+            color: var(--success-color, #4caf50);
+          }
+
           .reading-card[data-status="warning"] {
             border-color: var(--warning-color, #ffa600);
           }
@@ -246,6 +254,10 @@ class SpaAIAssistantPanel extends HTMLElement {
             font-size: 0.78rem;
             line-height: 1.35;
             margin: 6px 0 0;
+          }
+
+          .reading-card[data-status="ideal"] .reading-hint {
+            color: var(--success-color, #4caf50);
           }
 
           .reading-card[data-status="warning"] .reading-hint {

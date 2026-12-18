@@ -52,9 +52,9 @@ conversation memory is migrated from either previous domain.
 
 The panel features a friendly cartoon polar bear and shows the current state
 and unit of your selected sensors in themed reading cards. pH and ORP cards show
-their ideal range and are highlighted in yellow when slightly outside spec
-(7.2–7.6 pH and 545–755 mV ORP) and in red when further out of range (below 7.0
-or above 7.8 pH, or below 450 or above 850 mV ORP). The status pill indicates when
+their ideal range and are highlighted in green when within spec (7.2–7.6 pH and
+545–755 mV ORP), yellow when slightly outside spec, and red when further out
+of range (below 7.0 or above 7.8 pH, or below 450 or above 850 mV ORP). The status pill indicates when
 a primary sensor is unavailable. Ask a specific
 question and add manually measured results that do not have sensors, or leave
 the question blank for an assessment based on available information. You can

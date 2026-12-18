@@ -67,9 +67,9 @@ and is not affiliated with Arctic Spas.
 ## Frontend behavior
 
 - Use the Home Assistant custom-panel registration and static-path APIs.
-- Highlight configured pH and ORP readings with Home Assistant warning/error
-  theme variables and visible range/status captions when outside ideal Arctic
-  Spas targets; treat unavailable, unknown, empty, or unexpected-unit readings
+- Highlight configured pH and ORP readings with Home Assistant
+  success/warning/error theme variables and visible range/status captions for
+  ideal, slightly out-of-range, and far out-of-range Arctic Spas targets; treat unavailable, unknown, empty, or unexpected-unit readings
   as `Unavailable` and reflect primary sensor availability in the status pill.
 - Keep optional water temperature and setpoint cards hidden until configured.
 - Render supported Markdown in AI responses with DOM nodes and `textContent`;

@@ -23,9 +23,9 @@ affiliated with the company.
   hidden on the panel until configured. Convert recognized source temperature
   units for panel display only; preserve original sensor values and units in
   AI request context.
-- Color pH and ORP cards with Home Assistant warning/error theme variables and
-  show range/status captions when readings fall outside ideal Arctic Spas
-  ranges. Render unknown/unavailable/empty states as `Unavailable` without units
+- Color pH and ORP cards with Home Assistant success/warning/error theme
+  variables and show range/status captions for ideal, slightly out-of-range,
+  and far out-of-range Arctic Spas readings. Render unknown/unavailable/empty states as `Unavailable` without units
   and reflect primary sensor availability in the status pill.
 - Follow current Home Assistant integration and custom-panel APIs. Prefer
   Home Assistant services and selectors over custom API calls.
