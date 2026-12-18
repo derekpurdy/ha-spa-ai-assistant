@@ -18,6 +18,9 @@ from .const import (
     CONF_AI_TASK_ENTITY,
     CONF_ORP_SENSOR,
     CONF_PH_SENSOR,
+    CONF_TEMPERATURE_SETPOINT_SENSOR,
+    CONF_TEMPERATURE_UNIT,
+    CONF_WATER_TEMPERATURE_SENSOR,
     DOMAIN,
     INTEGRATION_NAME,
 )
@@ -39,9 +42,18 @@ def _entity_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
     additional_sensor_selector = selector.EntitySelector(
         {"filter": {"domain": "sensor"}, "multiple": True}
     )
+    temperature_unit_selector = selector.SelectSelector(
+        {
+            "options": [
+                {"value": "°C", "label": "Celsius (°C)"},
+                {"value": "°F", "label": "Fahrenheit (°F)"},
+            ],
+            "mode": "dropdown",
+        }
+    )
 
     def required(key: str) -> probatio.Required:
-        if defaults is None:
+        if defaults is None or key not in defaults:
             return probatio.Required(key)
         return probatio.Required(key, default=defaults[key])
 
@@ -50,6 +62,21 @@ def _entity_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
             required(CONF_AI_TASK_ENTITY): ai_task_selector,
             required(CONF_PH_SENSOR): sensor_selector,
             required(CONF_ORP_SENSOR): sensor_selector,
+            probatio.Optional(
+                CONF_WATER_TEMPERATURE_SENSOR,
+                default=(defaults or {}).get(CONF_WATER_TEMPERATURE_SENSOR),
+            ): sensor_selector,
+            probatio.Optional(
+                CONF_TEMPERATURE_SETPOINT_SENSOR,
+                default=(defaults or {}).get(CONF_TEMPERATURE_SETPOINT_SENSOR),
+            ): sensor_selector,
+            probatio.Optional(
+                CONF_TEMPERATURE_UNIT,
+                default=(defaults or {}).get(
+                    CONF_TEMPERATURE_UNIT,
+                    "°C",
+                ),
+            ): temperature_unit_selector,
             probatio.Optional(
                 CONF_ADDITIONAL_SENSORS,
                 default=(defaults or {}).get(CONF_ADDITIONAL_SENSORS, []),
@@ -77,7 +104,9 @@ class SpaAIAssistantConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=_entity_schema(),
+            data_schema=_entity_schema(
+                {CONF_TEMPERATURE_UNIT: self.hass.config.units.temperature_unit}
+            ),
         )
 
     @staticmethod
@@ -101,7 +130,14 @@ class SpaAIAssistantOptionsFlow(OptionsFlow):
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
-        defaults = self._config_entry.options or self._config_entry.data
+        defaults = {
+            **self._config_entry.data,
+            **self._config_entry.options,
+        }
+        if not defaults.get(CONF_TEMPERATURE_UNIT):
+            defaults[CONF_TEMPERATURE_UNIT] = (
+                self.hass.config.units.temperature_unit
+            )
         return self.async_show_form(
             step_id="init",
             data_schema=_entity_schema(defaults),

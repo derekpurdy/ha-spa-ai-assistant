@@ -10,8 +10,9 @@ and is not affiliated with Arctic Spas.
 
 - `custom_components/spa_ai_assistant/manifest.json` defines the
   integration and its Home Assistant dependencies.
-- `config_flow.py` collects and edits the AI Task, pH, ORP, and optional
-  additional sensor entity IDs.
+- `config_flow.py` collects and edits the AI Task, pH, ORP, optional water
+  temperature and setpoint, temperature display unit, and additional sensor
+  entity IDs.
 - `__init__.py` registers the response-capable service and sidebar panel.
 - `www/panel.js` implements the custom sidebar panel.
 - `translations/en.json` contains user-facing setup and service strings.
@@ -33,6 +34,11 @@ and is not affiliated with Arctic Spas.
   water-test results in the AI Task request. When no question is provided,
   request an assessment based on available information. Clearly distinguish
   user-entered values from sensor readings.
+- Include selected water temperature and temperature setpoint sensor readings
+  with the other configured readings.
+- Display selected temperatures in the configured Celsius or Fahrenheit unit.
+  Convert only recognized source units for the panel; keep original sensor
+  values and units in AI request context.
 - Persist the latest 20 completed exchanges in private Home Assistant storage
   and include recent history as context on later requests. Keep the memory
   shared for this configured spa and provide a clear-memory control.

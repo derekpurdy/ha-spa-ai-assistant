@@ -31,6 +31,9 @@ from .const import (
     CONF_ORP_SENSOR,
     CONF_PH_SENSOR,
     CONF_QUESTION,
+    CONF_TEMPERATURE_SETPOINT_SENSOR,
+    CONF_TEMPERATURE_UNIT,
+    CONF_WATER_TEMPERATURE_SENSOR,
     DOMAIN,
     INTEGRATION_NAME,
     MAX_MEMORY_CONTEXT_CHARS,
@@ -58,6 +61,8 @@ def _entry_config(entry: ConfigEntry) -> dict[str, Any]:
     """Return the active entity selections."""
     config = {**entry.data, **entry.options}
     config.setdefault(CONF_ADDITIONAL_SENSORS, [])
+    config.setdefault(CONF_WATER_TEMPERATURE_SENSOR, None)
+    config.setdefault(CONF_TEMPERATURE_SETPOINT_SENSOR, None)
     return config
 
 
@@ -156,10 +161,16 @@ async def _async_generate_advice_with_memory(
     )
 
     additional_readings = call.data.get(CONF_ADDITIONAL_READINGS, "").strip()
+    configured_additional_sensors = [
+        *config[CONF_ADDITIONAL_SENSORS],
+        config[CONF_WATER_TEMPERATURE_SENSOR],
+        config[CONF_TEMPERATURE_SETPOINT_SENSOR],
+    ]
     additional_sensor_ids = [
         entity_id
-        for entity_id in dict.fromkeys(config[CONF_ADDITIONAL_SENSORS])
-        if entity_id not in (config[CONF_PH_SENSOR], config[CONF_ORP_SENSOR])
+        for entity_id in dict.fromkeys(configured_additional_sensors)
+        if entity_id
+        and entity_id not in (config[CONF_PH_SENSOR], config[CONF_ORP_SENSOR])
     ]
     sensor_readings = "\n".join(
         _format_additional_sensor(call.hass, entity_id)
@@ -284,6 +295,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         config={
             "ph_entity_id": config[CONF_PH_SENSOR],
             "orp_entity_id": config[CONF_ORP_SENSOR],
+            "water_temperature_entity_id": config[CONF_WATER_TEMPERATURE_SENSOR],
+            "temperature_setpoint_entity_id": config[
+                CONF_TEMPERATURE_SETPOINT_SENSOR
+            ],
+            "temperature_unit": config.get(
+                CONF_TEMPERATURE_UNIT
+            )
+            or hass.config.units.temperature_unit,
             "additional_sensor_ids": config[CONF_ADDITIONAL_SENSORS],
         },
     )

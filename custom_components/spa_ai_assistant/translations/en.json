@@ -6,17 +6,23 @@
     "step": {
       "user": {
         "title": "Configure Spa AI Assistant",
-        "description": "Choose a data-generating AI Task entity and the pH and ORP sensor entities to read.",
+        "description": "Choose a data-generating AI Task entity and the pH and ORP sensors. Temperature sensors and display units are configurable.",
         "data": {
           "ai_task_entity": "AI Task entity",
           "ph_sensor": "pH sensor",
           "orp_sensor": "ORP sensor",
+          "water_temperature_sensor": "Water temperature sensor",
+          "temperature_setpoint_sensor": "Temperature setpoint sensor",
+          "temperature_unit": "Temperature display unit",
           "additional_sensors": "Other spa water sensors"
         },
         "data_description": {
           "ai_task_entity": "Select an AI Task entity that supports generating data.",
           "ph_sensor": "Select the sensor that reports the spa water pH.",
           "orp_sensor": "Select the sensor that reports the spa water ORP.",
+          "water_temperature_sensor": "Optional sensor for the current spa water temperature.",
+          "temperature_setpoint_sensor": "Optional sensor for the desired spa water temperature.",
+          "temperature_unit": "Choose whether temperature readings are displayed in Celsius or Fahrenheit.",
           "additional_sensors": "Optional sensors for other spa water readings, such as alkalinity or salt."
         }
       }
@@ -26,17 +32,23 @@
     "step": {
       "init": {
         "title": "Spa AI Assistant options",
-        "description": "Choose the AI Task entity and the pH and ORP sensor entities.",
+        "description": "Choose the AI Task entity, spa sensors, and preferred temperature display unit.",
         "data": {
           "ai_task_entity": "AI Task entity",
           "ph_sensor": "pH sensor",
           "orp_sensor": "ORP sensor",
+          "water_temperature_sensor": "Water temperature sensor",
+          "temperature_setpoint_sensor": "Temperature setpoint sensor",
+          "temperature_unit": "Temperature display unit",
           "additional_sensors": "Other spa water sensors"
         },
         "data_description": {
           "ai_task_entity": "Select an AI Task entity that supports generating data.",
           "ph_sensor": "Select the sensor that reports the spa water pH.",
           "orp_sensor": "Select the sensor that reports the spa water ORP.",
+          "water_temperature_sensor": "Optional sensor for the current spa water temperature.",
+          "temperature_setpoint_sensor": "Optional sensor for the desired spa water temperature.",
+          "temperature_unit": "Choose whether temperature readings are displayed in Celsius or Fahrenheit.",
           "additional_sensors": "Optional sensors for other spa water readings, such as alkalinity or salt."
         }
       }

@@ -3,10 +3,10 @@
 [![Add this repository to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=derekpurdy&repository=ha-spa-ai-assistant&category=integration)
 
 Spa AI Assistant is a Home Assistant integration that adds a sidebar for
-questions and guidance about spa water. It shares current pH, ORP, and other
-configured sensor readings with a selected AI Task entity. You can enter test
-results that do not have sensors, such as alkalinity, salt, or combined
-chlorine.
+questions and guidance about spa water. It shares current pH, ORP, optional
+water temperature and temperature setpoint, and other configured sensor
+readings with a selected AI Task entity. You can enter test results that do not
+have sensors, such as alkalinity, salt, or combined chlorine.
 
 ## Affiliation
 
@@ -32,10 +32,14 @@ restart Home Assistant.
 Add **Spa AI Assistant** from
 **Settings > Devices & services > Add integration**. Select the AI Task entity
 and the pH and ORP sensor entities.
-You can optionally select other spa water sensors. The integration will then
-appear in the sidebar.
+You can optionally select water temperature and temperature setpoint sensors,
+as well as other spa water sensors. The integration will then appear in the
+sidebar.
 
 Use the integration's **Configure** option to change the selected entities.
+Choose Celsius or Fahrenheit as the temperature display unit in setup or
+configuration. The sidebar converts recognized temperature readings for display;
+the AI receives the original sensor values and units.
 
 When upgrading from a pre-release using the `arctic_spa_ai_assistant` or
 `arctic_spa_ai_helper` domain, remove that config entry before adding this

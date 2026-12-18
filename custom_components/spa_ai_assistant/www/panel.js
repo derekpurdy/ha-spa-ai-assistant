@@ -564,7 +564,7 @@ class SpaAIAssistantPanel extends HTMLElement {
                 Sensor data
               </span>
             </header>
-            <div class="reading-grid" aria-label="Primary water readings">
+            <div class="reading-grid" aria-label="Selected spa readings">
               <article class="reading-card">
                 <p class="reading-label">pH balance</p>
                 <p class="reading-value" id="ph-value">Unavailable</p>
@@ -572,6 +572,26 @@ class SpaAIAssistantPanel extends HTMLElement {
               <article class="reading-card">
                 <p class="reading-label">ORP</p>
                 <p class="reading-value" id="orp-value">Unavailable</p>
+              </article>
+              <article
+                class="reading-card"
+                id="water-temperature-card"
+                hidden
+              >
+                <p class="reading-label">Water temperature</p>
+                <p class="reading-value" id="water-temperature-value">
+                  Unavailable
+                </p>
+              </article>
+              <article
+                class="reading-card"
+                id="temperature-setpoint-card"
+                hidden
+              >
+                <p class="reading-label">Temperature setpoint</p>
+                <p class="reading-value" id="temperature-setpoint-value">
+                  Unavailable
+                </p>
               </article>
             </div>
             <section class="additional-sensors" id="additional-sensors" hidden>
@@ -680,7 +700,28 @@ class SpaAIAssistantPanel extends HTMLElement {
     const config = this._panel.config || {};
     this._setSensorValue("ph-value", config.ph_entity_id);
     this._setSensorValue("orp-value", config.orp_entity_id);
-    this._renderAdditionalSensors(config.additional_sensor_ids || []);
+    this._setOptionalSensor(
+      "water-temperature-value",
+      "water-temperature-card",
+      config.water_temperature_entity_id,
+      config.temperature_unit,
+    );
+    this._setOptionalSensor(
+      "temperature-setpoint-value",
+      "temperature-setpoint-card",
+      config.temperature_setpoint_entity_id,
+      config.temperature_unit,
+    );
+    const dedicatedSensorIds = new Set(
+      [
+        config.water_temperature_entity_id,
+        config.temperature_setpoint_entity_id,
+      ].filter(Boolean),
+    );
+    this._renderAdditionalSensors(
+      config.additional_sensor_ids || [],
+      dedicatedSensorIds,
+    );
   }
 
   _getSensorValue(entityId) {
@@ -693,13 +734,69 @@ class SpaAIAssistantPanel extends HTMLElement {
     return `${entity.state}${unit ? ` ${unit}` : ""}`;
   }
 
-  _renderAdditionalSensors(entityIds) {
+  _normalizeTemperatureUnit(unit) {
+    if (unit === "°C" || unit === "C") {
+      return "°C";
+    }
+    if (unit === "°F" || unit === "F") {
+      return "°F";
+    }
+    if (unit === "K") {
+      return "K";
+    }
+    return undefined;
+  }
+
+  _getTemperatureValue(entityId, displayUnit) {
+    const entity = entityId ? this._hass.states[entityId] : undefined;
+    if (!entity) {
+      return "Unavailable";
+    }
+
+    const sourceUnit = this._normalizeTemperatureUnit(
+      entity.attributes.unit_of_measurement,
+    );
+    const targetUnit = this._normalizeTemperatureUnit(displayUnit);
+    const sourceValue = Number(entity.state);
+    if (
+      !sourceUnit ||
+      !targetUnit ||
+      targetUnit === "K" ||
+      !Number.isFinite(sourceValue)
+    ) {
+      return this._getSensorValue(entityId);
+    }
+    if (sourceUnit === targetUnit) {
+      return `${entity.state} ${targetUnit}`;
+    }
+
+    const celsiusValue =
+      sourceUnit === "°C"
+        ? sourceValue
+        : sourceUnit === "°F"
+          ? ((sourceValue - 32) * 5) / 9
+          : sourceValue - 273.15;
+    const convertedValue =
+      targetUnit === "°C"
+        ? celsiusValue
+        : (celsiusValue * 9) / 5 + 32;
+    const roundedValue = Number(convertedValue.toFixed(1));
+    const formattedValue = Number.isInteger(roundedValue)
+      ? String(roundedValue)
+      : roundedValue.toFixed(1);
+    return `${formattedValue} ${targetUnit}`;
+  }
+
+  _renderAdditionalSensors(entityIds, excludedEntityIds) {
     const section = this.shadowRoot.getElementById("additional-sensors");
     const grid = this.shadowRoot.getElementById("additional-sensor-values");
+    const visibleEntityIds = [...new Set(entityIds)].filter(
+      (entityId) => !excludedEntityIds.has(entityId),
+    );
     grid.replaceChildren();
 
-    section.hidden = entityIds.length === 0;
-    for (const entityId of entityIds) {
+    section.hidden = visibleEntityIds.length === 0;
+    for (const entityId of visibleEntityIds) {
       const entity = this._hass.states[entityId];
       const card = document.createElement("article");
       card.className = "reading-card";
@@ -721,6 +818,12 @@ class SpaAIAssistantPanel extends HTMLElement {
   _setSensorValue(elementId, entityId) {
     this.shadowRoot.getElementById(elementId).textContent =
       this._getSensorValue(entityId);
+  }
+
+  _setOptionalSensor(valueElementId, cardElementId, entityId, temperatureUnit) {
+    this.shadowRoot.getElementById(cardElementId).hidden = !entityId;
+    this.shadowRoot.getElementById(valueElementId).textContent =
+      this._getTemperatureValue(entityId, temperatureUnit);
   }
 
   _setStatus(message, state) {
