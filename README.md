@@ -1,10 +1,10 @@
-# Arctic Spa AI Helper
+# Arctic Spa AI Integration
 
 [![Add this repository to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=derekpurdy&repository=ha-arctic-spa-ai-helper&category=integration)
 
-Arctic Spa AI Helper adds a Home Assistant sidebar helper where you can ask
-questions about your spa water. It shares current pH, ORP, and any other
-configured sensor readings with a selected AI Task entity. You can also enter
+Arctic Spa AI Integration adds a Home Assistant sidebar assistant where you
+can ask questions about your spa water. It shares current pH, ORP, and any
+other configured sensor readings with a selected AI Task entity. You can enter
 test results that do not have sensors, such as alkalinity, salt, or combined
 chlorine.
 
@@ -21,17 +21,17 @@ by, or sponsored by Arctic Spas.
 ## Installation
 
 If you have HACS installed, use the button above to add this repository as a
-custom integration, then install **Arctic Spa AI Helper** from HACS and restart
-Home Assistant.
+custom integration, then install **Arctic Spa AI Integration** from HACS and
+restart Home Assistant.
 
 For manual installation, copy `custom_components/arctic_spa_ai_helper` into
 the `custom_components` directory in your Home Assistant configuration, then
 restart Home Assistant.
 
-Add **Arctic Spa AI Helper** from **Settings > Devices & services > Add
+Add **Arctic Spa AI Integration** from **Settings > Devices & services > Add
 integration**. Select the AI Task entity and the pH and ORP sensor entities.
-You can optionally select other spa water sensors. The helper will then appear
-in the sidebar.
+You can optionally select other spa water sensors. The integration will then
+appear in the sidebar.
 
 Use the integration's **Configure** option to change the selected entities.
 
@@ -42,18 +42,18 @@ Use the integration's **Configure** option to change the selected entities.
 The panel features a friendly cartoon polar bear and shows the current state
 and unit of your selected sensors. You can ask a specific question and add
 manually measured results that do not have sensors. Leave the question blank
-to have the helper assess the current readings and other available information.
-Select **Get water care advice** to send the available information to the
-configured AI Task entity.
+to have the integration assess the current readings and other available
+information. Select **Get water care advice** to send the available information
+to the configured AI Task entity.
 
 The result is general information, not a substitute for testing the water or
-following official Arctic Spas product instructions. This helper only assists
-with Arctic Spas products; it does not recommend or provide instructions for
-other brands. Verify readings with an appropriate test kit before acting. The
-helper does not provide exact chemical dosing quantities or control spa
-equipment. The selected AI provider receives configured sensor states,
-manually entered readings, your optional question or requested analysis, and
-saved conversation history when you request advice.
+following official Arctic Spas product instructions. This integration provides
+product-specific assistance only for Arctic Spas; it does not recommend or
+provide instructions for other brands. Verify readings with an appropriate
+test kit before acting. The integration does not provide exact chemical dosing
+quantities or control spa equipment. The selected AI provider receives
+configured sensor states, manually entered readings, your optional question or
+requested analysis, and saved conversation history when you request advice.
 
 ## Conversation memory
 
@@ -74,7 +74,7 @@ current readings and optional question or requested analysis.
 
 The `arctic_spa_ai_helper.generate_advice` service accepts an optional question
 and optional manually entered readings. If the question is omitted or blank,
-the helper asks the AI Task entity to assess the available information and
+the integration asks the AI Task entity to assess the available information and
 identify what cannot be determined. It returns the generated text in its
 `advice` response field:
 

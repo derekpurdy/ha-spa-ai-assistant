@@ -1,11 +1,11 @@
 {
   "config": {
     "abort": {
-      "already_configured": "Arctic Spa AI Helper is already configured."
+      "already_configured": "Arctic Spa AI Integration is already configured."
     },
     "step": {
       "user": {
-        "title": "Configure Arctic Spa AI Helper",
+        "title": "Configure Arctic Spa AI Integration",
         "description": "Choose a data-generating AI Task entity and the pH and ORP sensor entities to read.",
         "data": {
           "ai_task_entity": "AI Task entity",
@@ -25,7 +25,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Arctic Spa AI Helper options",
+        "title": "Arctic Spa AI Integration options",
         "description": "Choose the AI Task entity and the pH and ORP sensor entities.",
         "data": {
           "ai_task_entity": "AI Task entity",

@@ -1,4 +1,4 @@
-"""Arctic Spa AI Helper integration."""
+"""Arctic Spa AI Integration."""
 
 from __future__ import annotations
 
@@ -32,6 +32,8 @@ from .const import (
     CONF_PH_SENSOR,
     CONF_QUESTION,
     DOMAIN,
+    INTEGRATION_NAME,
+    LEGACY_INTEGRATION_NAME,
     MAX_MEMORY_CONTEXT_CHARS,
     PANEL_STATIC_URL,
     PANEL_URL_PATH,
@@ -120,10 +122,12 @@ def _format_memory(exchanges: list[dict[str, str]]) -> str:
 
 
 def _get_runtime_data(hass: HomeAssistant) -> RuntimeData:
-    """Return the loaded helper data."""
+    """Return the loaded integration data."""
     runtime = next(iter(hass.data.get(DOMAIN, {}).values()), None)
     if runtime is None:
-        raise HomeAssistantError("Configure Arctic Spa AI Helper before using it.")
+        raise HomeAssistantError(
+            "Configure Arctic Spa AI Integration before using it."
+        )
     return runtime
 
 
@@ -178,7 +182,7 @@ async def _async_generate_advice_with_memory(
         "concluded, and identify any additional measurements that would help. "
         "Do not recommend, compare, or give product instructions for other "
         "brands. If asked about another brand or an unrelated topic, politely "
-        "explain that this helper only assists with Arctic Spas products. "
+        "explain that this integration only assists with Arctic Spas products. "
         "Clearly identify missing or uncertain information, and do not assume "
         "an unprovided value. Advise the user to confirm readings with a "
         "suitable test kit and follow official Arctic Spas product "
@@ -261,7 +265,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up an Arctic Spa AI Helper config entry."""
+    """Set up an Arctic Spa AI Integration config entry."""
+    if entry.title == LEGACY_INTEGRATION_NAME:
+        hass.config_entries.async_update_entry(entry, title=INTEGRATION_NAME)
+
     config = _entry_config(entry)
     memory = SpaConversationMemory(hass)
     await memory.async_load()
@@ -285,7 +292,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload an Arctic Spa AI Helper config entry."""
+    """Unload an Arctic Spa AI Integration config entry."""
     hass.data[DOMAIN].pop(entry.entry_id)
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
     return True

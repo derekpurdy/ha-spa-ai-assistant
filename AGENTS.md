@@ -18,7 +18,7 @@ entered water-test readings.
 
 ## Home Assistant behavior
 
-- Product direction: the sidebar is an interactive water-care helper. Each
+- Product direction: the sidebar is an interactive water-care assistant. Each
   request includes current configured sensor values and optionally the user's
   question. If no question is supplied, assess the available current readings
   and explain what can and cannot be concluded.

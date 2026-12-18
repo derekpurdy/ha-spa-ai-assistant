@@ -182,7 +182,7 @@ class ArcticSpaAIHelperPanel extends HTMLElement {
             />
             <div>
               <h1>Arctic Spa Water Care Assistant</h1>
-              <p>Hi! I'm your friendly spa-water helper.</p>
+              <p>Hi! I'm your friendly spa-water assistant.</p>
             </div>
           </header>
           <p class="hint">

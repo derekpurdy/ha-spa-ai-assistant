@@ -1,4 +1,4 @@
-"""Config flow for Arctic Spa AI Helper."""
+"""Config flow for Arctic Spa AI Integration."""
 
 from typing import Any
 
@@ -19,6 +19,7 @@ from .const import (
     CONF_ORP_SENSOR,
     CONF_PH_SENSOR,
     DOMAIN,
+    INTEGRATION_NAME,
 )
 
 
@@ -58,19 +59,19 @@ def _entity_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
 
 
 class ArcticSpaAIHelperConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Arctic Spa AI Helper."""
+    """Handle a config flow for Arctic Spa AI Integration."""
 
     VERSION = 1
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Set up the helper."""
+        """Set up the integration."""
         if user_input is not None:
             await self.async_set_unique_id(DOMAIN)
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
-                title="Arctic Spa AI Helper",
+                title=INTEGRATION_NAME,
                 data=user_input,
             )
 
@@ -87,7 +88,7 @@ class ArcticSpaAIHelperConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class ArcticSpaAIHelperOptionsFlow(OptionsFlow):
-    """Handle options for Arctic Spa AI Helper."""
+    """Handle options for Arctic Spa AI Integration."""
 
     def __init__(self, config_entry: ConfigEntry) -> None:
         """Initialize the options flow."""

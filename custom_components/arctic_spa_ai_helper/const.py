@@ -1,6 +1,8 @@
-"""Constants for the Arctic Spa AI Helper integration."""
+"""Constants for the Arctic Spa AI Integration."""
 
 DOMAIN = "arctic_spa_ai_helper"
+INTEGRATION_NAME = "Arctic Spa AI Integration"
+LEGACY_INTEGRATION_NAME = "Arctic Spa AI Helper"
 MEMORY_STORAGE_KEY = f"{DOMAIN}_memory"
 MAX_MEMORY_EXCHANGES = 20
 MAX_MEMORY_CONTEXT_CHARS = 12000

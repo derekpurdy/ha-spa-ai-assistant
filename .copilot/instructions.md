@@ -10,7 +10,7 @@ with an optional user question and optional manually entered test readings.
 ## Implementation rules
 
 - Read [AGENTS.md](../AGENTS.md) before changing integration behavior.
-- Preserve the interactive helper workflow: current configured sensor values,
+- Preserve the interactive assistant workflow: current configured sensor values,
   the user's optional question, and optional manual results such as alkalinity,
   salt ppm, or combined chlorine. If no question is supplied, request an
   assessment based on current available information.

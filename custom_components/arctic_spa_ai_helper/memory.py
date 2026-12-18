@@ -1,4 +1,4 @@
-"""Persistent local conversation memory for Arctic Spa AI Helper."""
+"""Persistent local conversation memory for Arctic Spa AI Integration."""
 
 import asyncio
 from typing import Any
