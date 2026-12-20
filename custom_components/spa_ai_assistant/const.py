@@ -49,6 +49,7 @@ HISTORY_WINDOWS: dict[str, tuple[str, int]] = {
     "72h": ("Last 3 days", 72 * 60),
     "7d": ("Last 7 days", 7 * 24 * 60),
 }
+PUMP_ACTIVITY_LOOKBACK_MINUTES = 60
 MAX_HISTORY_TREND_POINTS = 8
 
 SERVICE_GENERATE_ADVICE = "generate_advice"

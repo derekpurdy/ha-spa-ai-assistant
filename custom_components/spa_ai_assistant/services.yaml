@@ -2,8 +2,9 @@ generate_advice:
   name: Generate water-care advice
   description: >-
     Assess current spa readings with configured sensors, optional history, and
-    excerpts fetched from official Arctic Spas online references. Requires
-    internet access.
+    excerpts fetched from official Arctic Spas online references. When pumps are
+    configured, their activity during the previous hour is also checked.
+    Requires internet access.
   fields:
     question:
       name: Question (optional)
@@ -21,7 +22,7 @@ generate_advice:
           multiline: true
     history_window:
       name: Include recent sensor history
-      description: Optionally include summarized Home Assistant recorder history for configured sensors (24h is recommended for slow pH/ORP trends).
+      description: Optionally include summarized Home Assistant recorder history for configured sensors (24h is recommended for slow pH/ORP trends). Pump activity during the previous hour is checked automatically when pumps are configured.
       required: false
       default: "none"
       selector:

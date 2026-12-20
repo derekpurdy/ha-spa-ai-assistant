@@ -48,6 +48,7 @@ from .const import (
     PANEL_STATIC_URL,
     PANEL_URL_PATH,
     PANEL_WEB_COMPONENT,
+    PUMP_ACTIVITY_LOOKBACK_MINUTES,
     SERVICE_CLEAR_MEMORY,
     SERVICE_GENERATE_ADVICE,
     SERVICE_GET_LATEST_ADVICE,
@@ -319,11 +320,14 @@ async def _async_fetch_sensor_history(
     sensor_labels: dict[str, str],
     fallback_units: dict[str, str],
     state_entity_ids: set[str] | None = None,
+    window_override: tuple[str, int] | None = None,
 ) -> str:
     """Fetch and summarize recent Home Assistant recorder history."""
-    if not window_key or window_key == HISTORY_WINDOW_NONE:
+    if window_override is None and (
+        not window_key or window_key == HISTORY_WINDOW_NONE
+    ):
         return ""
-    window = HISTORY_WINDOWS.get(window_key)
+    window = window_override or HISTORY_WINDOWS.get(window_key)
     if window is None:
         return ""
 
@@ -505,6 +509,20 @@ async def _async_generate_advice_with_memory(
             f"{label} ({name})" if name and name != label else label
         )
     categorical_entity_ids = [*pump_entity_ids, *heater_entity_ids]
+    pump_activity_summary = ""
+    if pump_entity_ids:
+        pump_activity_summary = await _async_fetch_sensor_history(
+            call.hass,
+            pump_entity_ids,
+            HISTORY_WINDOW_NONE,
+            sensor_labels,
+            fallback_units,
+            state_entity_ids=set(pump_entity_ids),
+            window_override=(
+                "Previous hour",
+                PUMP_ACTIVITY_LOOKBACK_MINUTES,
+            ),
+        )
     history_summary = await _async_fetch_sensor_history(
         call.hass,
         [
@@ -524,6 +542,12 @@ async def _async_generate_advice_with_memory(
         if history_summary
         else ""
     )
+    pump_activity_section = (
+        "Automatically checked pump activity (previous hour):\n"
+        f"{pump_activity_summary}\n\n"
+        if pump_activity_summary
+        else ""
+    )
     previous_memory = _format_memory(await runtime.memory.async_get_exchanges())
     instructions = (
         "Answer only questions about Arctic Spas hot tubs and Arctic Spas "
@@ -534,6 +558,20 @@ async def _async_generate_advice_with_memory(
         "when a reading is unavailable or does not support a reliable "
         "conclusion. Interpret current readings and user-entered test results "
         "together to give concise, cautious water-care guidance. When "
+        "configured pumps are present, review their automatically included "
+        "history for the previous hour. If history for every configured pump "
+        "clearly shows no operation during that hour, do not assess the current "
+        "readings or recommend chemical changes in this response. Instead, "
+        "explain that the readings may not represent well-mixed water and "
+        "advise the user to manually run the pumps on high for 20 minutes, then "
+        "start a fresh assessment. The Arctic Spas manual describes a 20-minute "
+        "high-speed pump cycle for mixing before reassessing low ORP; do not "
+        "present it as a universal testing requirement. If any pump history "
+        "clearly shows operation during the hour, do not give this warning. "
+        "If any configured pump's history is missing, unavailable, or unclear, "
+        "do not infer that the pumps were not run; say recent pump activity "
+        "could not be verified. "
+        "Never control equipment. When "
         "historical sensor trends are included, use them alongside the current "
         "readings to identify drift, spikes, recovery, or sustained "
         "out-of-range conditions. Check whether pump history shows recent "
@@ -573,6 +611,7 @@ async def _async_generate_advice_with_memory(
         f"{previous_memory or 'No previous exchanges.'}\n\n"
         "Official online reference material:\n"
         f"{online_guidance.prompt_context()}\n\n"
+        f"{pump_activity_section}"
         "Current sensor readings:\n"
         f"{current_sensor_readings}\n\n"
         f"{history_section}"

@@ -70,16 +70,21 @@ recorder trends alongside current readings (including pump and heater state
 counts and transitions when configured). The assessment can compare recent pump
 activity with pH and ORP trend timing as context, not as proof of causation.
 Twenty-four hours is usually more informative than 30 minutes for slow pH and
-ORP drift. Select
+ORP drift. If pumps are configured, each assessment also checks their activity
+in the previous hour. When recorder history clearly shows no pump operation, the
+assistant recommends running the pumps on high for 20 minutes, then starting a
+fresh assessment. If history is unavailable or unclear, it will not assume the
+pumps were idle. Select
 **Analyze water readings** to send the information to the configured AI Task
 entity. The most recent saved assessment and its timestamp are restored when you
 reopen the panel, and a **Copy** button lets you copy the assessment text. The
 response is displayed as structured content, including formatted headings, lists,
 and safe external links.
-Configured pumps and heaters are shown as counts rather than live states, while
-their current values remain available to the assistant for assessments. Use the
-**Integration settings** link in the panel header to change the selected
-entities.
+Current spa temperature and setpoint are paired in one card for easy comparison.
+Configured pumps and heaters use matching cards to show equipment counts rather
+than live states, while their current values remain available to the assistant
+for assessments. Use the **Integration settings** link in the panel header to
+change the selected entities.
 
 The result is general information, not a substitute for testing the water or
 following official Arctic Spas product instructions. This integration provides

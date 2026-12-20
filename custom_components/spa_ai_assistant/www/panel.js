@@ -262,6 +262,34 @@ class SpaAIAssistantPanel extends HTMLElement {
             overflow-wrap: anywhere;
           }
 
+          .temperature-values {
+            display: grid;
+            gap: 12px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            margin-top: 10px;
+          }
+
+          .temperature-values > :only-child {
+            grid-column: 1 / -1;
+          }
+
+          .temperature-reading-label {
+            color: var(--secondary-text-color);
+            font-size: 0.76rem;
+            font-weight: 600;
+            margin: 0;
+          }
+
+          .temperature-reading-value {
+            font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+            font-variant-numeric: tabular-nums;
+            font-weight: 650;
+            letter-spacing: -0.02em;
+            line-height: 1.3;
+            margin: 4px 0 0;
+            overflow-wrap: anywhere;
+          }
+
           .reading-hint {
             color: var(--secondary-text-color);
             font-size: 0.78rem;
@@ -290,13 +318,6 @@ class SpaAIAssistantPanel extends HTMLElement {
             font-size: 0.86rem;
             font-weight: 600;
             margin: 0 0 10px;
-          }
-
-          .equipment-count {
-            color: var(--secondary-text-color);
-            font-size: 0.92rem;
-            line-height: 1.45;
-            margin: 0;
           }
 
           .field-grid {
@@ -713,25 +734,38 @@ class SpaAIAssistantPanel extends HTMLElement {
                 <p class="reading-value" id="orp-value">Unavailable</p>
                 <p class="reading-hint" id="orp-hint"></p>
               </article>
-              <article
-                class="reading-card"
-                id="water-temperature-card"
-                hidden
-              >
-                <p class="reading-label">Water temperature</p>
-                <p class="reading-value" id="water-temperature-value">
-                  Unavailable
-                </p>
+              <article class="reading-card" id="temperature-card" hidden>
+                <p class="reading-label">Spa temperature</p>
+                <div class="temperature-values">
+                  <div id="water-temperature-reading" hidden>
+                    <p class="temperature-reading-label">Current</p>
+                    <p
+                      class="temperature-reading-value"
+                      id="water-temperature-value"
+                    >
+                      Unavailable
+                    </p>
+                  </div>
+                  <div id="temperature-setpoint-reading" hidden>
+                    <p class="temperature-reading-label">Setpoint</p>
+                    <p
+                      class="temperature-reading-value"
+                      id="temperature-setpoint-value"
+                    >
+                      Unavailable
+                    </p>
+                  </div>
+                </div>
               </article>
-              <article
-                class="reading-card"
-                id="temperature-setpoint-card"
-                hidden
-              >
-                <p class="reading-label">Temperature setpoint</p>
-                <p class="reading-value" id="temperature-setpoint-value">
-                  Unavailable
-                </p>
+              <article class="reading-card" id="pumps-card" hidden>
+                <p class="reading-label">Pumps</p>
+                <p class="reading-value" id="pump-count">0</p>
+                <p class="reading-hint">Configured</p>
+              </article>
+              <article class="reading-card" id="heaters-card" hidden>
+                <p class="reading-label">Heaters</p>
+                <p class="reading-value" id="heater-count">0</p>
+                <p class="reading-hint">Configured</p>
               </article>
             </div>
             <section class="additional-sensors" id="additional-sensors" hidden>
@@ -741,12 +775,6 @@ class SpaAIAssistantPanel extends HTMLElement {
                 id="additional-sensor-values"
                 aria-label="Additional water readings"
               ></div>
-            </section>
-            <section class="additional-sensors" id="pumps" hidden>
-              <p class="equipment-count" id="pump-count"></p>
-            </section>
-            <section class="additional-sensors" id="heaters" hidden>
-              <p class="equipment-count" id="heater-count"></p>
             </section>
           </section>
 
@@ -929,15 +957,8 @@ class SpaAIAssistantPanel extends HTMLElement {
       READING_THRESHOLDS.orp,
     );
     this._updateLivePill(phOk, orpOk);
-    this._setOptionalSensor(
-      "water-temperature-value",
-      "water-temperature-card",
+    this._setTemperatureReadings(
       config.water_temperature_entity_id,
-      config.temperature_unit,
-    );
-    this._setOptionalSensor(
-      "temperature-setpoint-value",
-      "temperature-setpoint-card",
       config.temperature_setpoint_entity_id,
       config.temperature_unit,
     );
@@ -1168,8 +1189,7 @@ class SpaAIAssistantPanel extends HTMLElement {
     }
   }
 
-  _renderConfiguredCount(sectionId, countId, label, items) {
-    const section = this.shadowRoot.getElementById(sectionId);
+  _renderConfiguredCount(cardId, countId, items) {
     const seen = new Set();
     for (const item of items) {
       if (!item || !item.entity_id || seen.has(item.entity_id)) {
@@ -1178,17 +1198,16 @@ class SpaAIAssistantPanel extends HTMLElement {
       seen.add(item.entity_id);
     }
 
-    section.hidden = seen.size === 0;
-    this.shadowRoot.getElementById(countId).textContent =
-      `${label}: ${seen.size} configured`;
+    this.shadowRoot.getElementById(cardId).hidden = seen.size === 0;
+    this.shadowRoot.getElementById(countId).textContent = String(seen.size);
   }
 
   _renderPumps(pumps) {
-    this._renderConfiguredCount("pumps", "pump-count", "Pumps", pumps);
+    this._renderConfiguredCount("pumps-card", "pump-count", pumps);
   }
 
   _renderHeaters(heaters) {
-    this._renderConfiguredCount("heaters", "heater-count", "Heaters", heaters);
+    this._renderConfiguredCount("heaters-card", "heater-count", heaters);
   }
 
   _setPrimarySensor(
@@ -1219,10 +1238,21 @@ class SpaAIAssistantPanel extends HTMLElement {
     return available;
   }
 
-  _setOptionalSensor(valueElementId, cardElementId, entityId, temperatureUnit) {
-    this.shadowRoot.getElementById(cardElementId).hidden = !entityId;
-    this.shadowRoot.getElementById(valueElementId).textContent =
-      this._getTemperatureValue(entityId, temperatureUnit);
+  _setTemperatureReadings(
+    waterTemperatureEntityId,
+    temperatureSetpointEntityId,
+    temperatureUnit,
+  ) {
+    this.shadowRoot.getElementById("temperature-card").hidden =
+      !waterTemperatureEntityId && !temperatureSetpointEntityId;
+    this.shadowRoot.getElementById("water-temperature-reading").hidden =
+      !waterTemperatureEntityId;
+    this.shadowRoot.getElementById("temperature-setpoint-reading").hidden =
+      !temperatureSetpointEntityId;
+    this.shadowRoot.getElementById("water-temperature-value").textContent =
+      this._getTemperatureValue(waterTemperatureEntityId, temperatureUnit);
+    this.shadowRoot.getElementById("temperature-setpoint-value").textContent =
+      this._getTemperatureValue(temperatureSetpointEntityId, temperatureUnit);
   }
 
   _setStatus(message, state) {

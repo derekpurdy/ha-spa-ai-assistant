@@ -857,8 +857,11 @@ class TestIntegrationHelpers(unittest.TestCase):
             ),
         }
 
-        def get_significant_states(*_args, **kwargs):
+        def get_significant_states(*args, **kwargs):
             captured["history_entity_ids"] = kwargs["entity_ids"]
+            captured.setdefault("history_calls", []).append(
+                (args[1], args[2], kwargs["entity_ids"])
+            )
             return history_data
 
         class _FakeRecorderInstance:
@@ -978,6 +981,24 @@ class TestIntegrationHelpers(unittest.TestCase):
         self.assertIn(
             "compare pump transition times with pH and ORP trend timestamps",
             instructions,
+        )
+        self.assertIn(
+            "Automatically checked pump activity (previous hour)",
+            instructions,
+        )
+        self.assertIn(
+            "do not assess the current readings",
+            instructions,
+        )
+        self.assertIn("run the pumps on high for 20 minutes", instructions)
+        pump_activity_call = next(
+            call
+            for call in captured["history_calls"]
+            if call[2] == ["select.back_yard_spa_pump_1"]
+        )
+        self.assertEqual(
+            (pump_activity_call[1] - pump_activity_call[0]).total_seconds(),
+            const_mod.PUMP_ACTIVITY_LOOKBACK_MINUTES * 60,
         )
         self.assertIn(
             "not proof that pump operation caused them",
@@ -1136,13 +1157,13 @@ class TestStaticAssets(unittest.TestCase):
         self.assertIn("_isEntityAvailable", source)
         self.assertIn("READING_THRESHOLDS", source)
         self.assertIn("_renderPumps", source)
-        self.assertIn('id="pumps"', source)
+        self.assertIn('id="pumps-card"', source)
         self.assertIn("_renderHeaters", source)
-        self.assertIn('id="heaters"', source)
+        self.assertIn('id="heaters-card"', source)
         self.assertIn("_renderConfiguredCount", source)
-        self.assertIn("`${label}: ${seen.size} configured`", source)
-        self.assertIn('"Pumps", pumps', source)
-        self.assertIn('"Heaters", heaters', source)
+        self.assertIn('id="temperature-card"', source)
+        self.assertIn("_setTemperatureReadings", source)
+        self.assertIn('class="reading-hint">Configured</p>', source)
         self.assertIn('href="/config/integrations/integration/${DOMAIN}"', source)
         self.assertNotIn("_renderNamedEntities", source)
         self.assertIn("your readings and questions are", source)
