@@ -16,7 +16,9 @@ to Arctic Spas products.
 
 ## Requirements
 
-- Home Assistant with the Arctic Spa integration providing pH and ORP sensors.
+- Home Assistant with pH and ORP sensors. The community
+  [ha-arctic-spas integration](https://github.com/jkol/ha-arctic-spas) is one
+  option for providing these entities; its pH and ORP sensors require Spa Boy.
 - An AI integration that provides an AI Task entity supporting data generation.
 
 ## Installation
