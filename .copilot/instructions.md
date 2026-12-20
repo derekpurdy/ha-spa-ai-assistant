@@ -4,12 +4,12 @@
 
 This repository is an independent custom Home Assistant integration named
 `spa_ai_assistant`. Its sidebar panel displays configured pH and ORP sensor
-states, optional water temperature and temperature setpoint in the selected
-Celsius or Fahrenheit display unit, up to 5 optional read-only pump `select`
-entities, up to 2 optional read-only heater state `sensor` entities, and
-additional sensor states. It calls a
-selected AI Task entity with an optional user question and optional manually
-entered test readings.
+states, optional water temperature and temperature setpoint paired in one card,
+up to 5 read-only pump `select` entities and 2 optional read-only heater state
+`sensor` entities as configured counts, and additional sensor states. The live
+pump and heater states are included in assessments but not displayed in the
+panel. The integration calls a selected AI Task entity with an optional user
+question and optional manually entered test readings.
 Product-specific guidance is limited to Arctic Spas, and the project is not
 affiliated with the company.
 
@@ -22,15 +22,17 @@ affiliated with the company.
   assessment based on current available information.
 - Keep optional water temperature, temperature setpoint, pump (`select`,
   read-only), and heater state (`sensor`, read-only) selectors in sync across
-  config flow, panel readings, and AI request context; keep those cards and
-  the pumps/heaters sections hidden on the panel until configured. Convert
-  recognized source temperature
-  units for panel display only; preserve original sensor values and units in
-  AI request context.
+  config flow, panel readings, and AI request context. Pair current temperature
+  and setpoint in one card; show configured pump and heater counts in matching
+  reading cards instead of live states, and hide optional values/cards until
+  configured. Convert recognized source temperature units for panel display
+  only; preserve original sensor values and units in AI request context.
 - Color pH and ORP cards with Home Assistant success/warning/error theme
-  variables and show range/status captions for ideal, slightly out-of-range,
-  and far out-of-range Arctic Spas readings. Render unknown/unavailable/empty states as `Unavailable` without units
-  and reflect primary sensor availability in the status pill.
+  variables and show range/status captions: pH ideal 7.2–7.6, warning 7.0–7.8,
+  critical below 7.0 or above 7.8; ORP ideal 545–755 mV, warning 450–850 mV,
+  critical below 450 or above 850 mV. Render unknown/unavailable/empty states
+  as `Unavailable` without units and reflect primary sensor availability in
+  the status pill.
 - Follow current Home Assistant integration and custom-panel APIs. Prefer
   Home Assistant services and selectors over custom API calls.
 - For online water-care context, fetch only the fixed official Arctic Spas
@@ -47,6 +49,14 @@ affiliated with the company.
   background context without treating historical values as current. Compare
   recent pump activity times with pH and ORP trend timestamps, but do not claim
   that timing alone proves causation.
+- Automatically check configured pump history for the preceding 60 minutes on
+  every assessment. If every configured pump has clear history showing no
+  operation in that interval, do not assess readings or recommend chemical
+  changes; ask the user to run the pumps on high for 20 minutes, then start a
+  fresh assessment. This 20-minute duration is specific to the official
+  manual's low-ORP mixing guidance, not a general testing rule. Missing,
+  unavailable, or unclear pump history must never be treated as proof of
+  inactivity.
 - Fetch current excerpts from the allow-listed official Arctic Spas manual and
   water-care page for every advice request, pass them to the selected AI Task
   with source links, and never send sensor readings to those websites.

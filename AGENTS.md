@@ -45,6 +45,14 @@ and is not affiliated with Arctic Spas.
   historical trends as background context. When no question is provided,
   request an assessment based on available information. Clearly distinguish
   user-entered values from sensor readings.
+- When pumps are configured, always fetch their recorder history for the
+  preceding 60 minutes, independent of the optional trend-history selection. If
+  every configured pump has clear history showing no operation in that window,
+  the AI response must not assess readings or recommend chemical changes; it
+  should advise running the pumps on high for 20 minutes and starting a fresh
+  assessment. The 20-minute cycle is specific to the manual's low-ORP mixing
+  guidance, not a universal testing requirement. Never infer inactivity from
+  missing, unavailable, or unclear history.
 - Include selected water temperature, temperature setpoint, and configured pump
   and heater state readings with the other configured readings. Summarize
   configured pump and heater recorder history by state counts and transitions
@@ -55,10 +63,10 @@ and is not affiliated with Arctic Spas.
   Convert only recognized source units for the panel; keep original sensor
   values and units in AI request context.
 - Persist the latest 20 completed exchanges (with UTC timestamps) in private
-  Home Assistant storage and include recent history as context on later
-  requests. Keep the memory shared for this configured spa, remove legacy
-  storage keys after migration and when clearing memory, and provide a
-  clear-memory control plus the read-only `get_latest_advice` service.
+  Home Assistant storage and include up to 12,000 characters of recent history
+  as context on later requests. Keep the memory shared for this configured spa,
+  remove legacy storage keys after migration and when clearing memory, and
+  provide a clear-memory control plus the read-only `get_latest_advice` service.
 - Treat past readings as historical context, not as current sensor values.
 - Surface unavailable, unknown, malformed, and non-finite sensor values as
   errors. Never substitute zero or a previous reading.
@@ -84,11 +92,15 @@ and is not affiliated with Arctic Spas.
 
 - Use the Home Assistant custom-panel registration and static-path APIs.
 - Highlight configured pH and ORP readings with Home Assistant
-  success/warning/error theme variables and visible range/status captions for
-  ideal, slightly out-of-range, and far out-of-range Arctic Spas targets; treat unavailable, unknown, empty, or unexpected-unit readings
-  as `Unavailable` and reflect primary sensor availability in the status pill.
-- Keep optional water temperature, setpoint, pump, and heater sections hidden
-  until configured.
+  success/warning/error theme variables and visible range/status captions:
+  pH ideal 7.2–7.6, warning 7.0–7.8, critical below 7.0 or above 7.8; ORP
+  ideal 545–755 mV, warning 450–850 mV, critical below 450 or above 850 mV.
+  Treat unavailable, unknown, empty, or unexpected-unit readings as
+  `Unavailable` and reflect primary sensor availability in the status pill.
+- Pair current water temperature and setpoint in one reading card, hiding
+  unconfigured values and the card when neither is configured. Show configured
+  pump and heater counts in matching reading cards instead of displaying their
+  live states; hide each count card until configured.
 - Render supported Markdown in AI responses with DOM nodes and `textContent`;
   validate link protocols, open safe links in a new tab with
   `rel="noopener noreferrer"`, and never insert provider output as HTML.
