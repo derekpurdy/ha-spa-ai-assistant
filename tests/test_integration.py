@@ -76,6 +76,23 @@ def _install_ha_stubs() -> None:
     http.StaticPathConfig = object
     config_entries = types.ModuleType("homeassistant.config_entries")
     config_entries.ConfigEntry = object
+    config_entries.ConfigFlowResult = dict
+    class ConfigFlow:
+        def __init_subclass__(cls, **kwargs):
+            super().__init_subclass__()
+
+    ConfigFlow.async_show_form = lambda self, **kwargs: kwargs
+    ConfigFlow.async_create_entry = lambda self, **kwargs: kwargs
+    ConfigFlow.async_abort = lambda self, **kwargs: kwargs
+    ConfigFlow.async_set_unique_id = lambda self, unique_id: None
+    ConfigFlow._abort_if_unique_id_configured = lambda self: None
+    ConfigFlow.hass = _FakeHass()
+    config_entries.ConfigFlow = ConfigFlow
+    class OptionsFlow:
+        async_create_entry = lambda self, **kwargs: kwargs
+        async_show_form = lambda self, **kwargs: kwargs
+
+    config_entries.OptionsFlow = OptionsFlow
     const = types.ModuleType("homeassistant.const")
     const.STATE_UNAVAILABLE = "unavailable"
     const.STATE_UNKNOWN = "unknown"
@@ -84,6 +101,7 @@ def _install_ha_stubs() -> None:
     core.ServiceCall = object
     core.ServiceResponse = dict
     core.SupportsResponse = types.SimpleNamespace(ONLY="only")
+    core.callback = lambda func: func
     exceptions = types.ModuleType("homeassistant.exceptions")
     exceptions.HomeAssistantError = _FakeHomeAssistantError
     helpers = types.ModuleType("homeassistant.helpers")
@@ -95,9 +113,14 @@ def _install_ha_stubs() -> None:
     storage.Store = _FakeStore
     typing_mod = types.ModuleType("homeassistant.helpers.typing")
     typing_mod.ConfigType = dict
+    selector = types.ModuleType("homeassistant.helpers.selector")
+    selector.EntitySelector = lambda config=None: config
+    selector.SelectSelector = lambda config=None: config
+    helpers.selector = selector
     probatio = types.ModuleType("probatio")
     probatio.Schema = lambda schema: schema
-    probatio.Optional = lambda key, default=None: key
+    probatio.Optional = lambda key, default=None, **kwargs: ("optional", key)
+    probatio.Required = lambda key, default=None, **kwargs: ("required", key)
     probatio.In = lambda choices: choices
 
     modules = {
@@ -115,6 +138,7 @@ def _install_ha_stubs() -> None:
         "homeassistant.helpers.config_validation": cv,
         "homeassistant.helpers.storage": storage,
         "homeassistant.helpers.typing": typing_mod,
+        "homeassistant.helpers.selector": selector,
         "probatio": probatio,
     }
     for name, mod in modules.items():
@@ -125,6 +149,57 @@ _install_ha_stubs()
 integration = importlib.import_module("custom_components.spa_ai_assistant")
 const_mod = importlib.import_module("custom_components.spa_ai_assistant.const")
 memory_mod = importlib.import_module("custom_components.spa_ai_assistant.memory")
+config_flow_mod = importlib.import_module(
+    "custom_components.spa_ai_assistant.config_flow"
+)
+
+
+class TestSpaAIConfigFlow(unittest.TestCase):
+    def test_pump_and_heater_entities_are_optional_in_schema(self):
+        schema = config_flow_mod._entity_schema(
+            {const_mod.CONF_TEMPERATURE_UNIT: "°C"}
+        )
+
+        optional_keys = {
+            marker_key
+            for marker, marker_key in schema
+            if marker == "optional"
+        }
+        for key in (
+            *const_mod.CONF_PUMP_ENTITIES,
+            *const_mod.CONF_HEATER_ENTITIES,
+        ):
+            self.assertIn(key, optional_keys)
+
+    def test_optional_pump_and_heater_entities_are_normalized(self):
+        cleaned = config_flow_mod._normalize_optional_entities(
+            {
+                const_mod.CONF_PH_SENSOR: "sensor.ph",
+                const_mod.CONF_PUMP_1: "  ",
+                const_mod.CONF_PUMP_2: None,
+                const_mod.CONF_HEATER_1: "",
+            }
+        )
+
+        for key in (
+            const_mod.CONF_PUMP_1,
+            const_mod.CONF_PUMP_2,
+            const_mod.CONF_HEATER_1,
+        ):
+            self.assertNotIn(key, cleaned)
+
+    def test_clearing_existing_optional_entities_sets_them_to_none(self):
+        cleaned = config_flow_mod._normalize_optional_entities(
+            {},
+            base_data={
+                const_mod.CONF_PUMP_3: "select.back_yard_spa_pump_3",
+                const_mod.CONF_HEATER_2:
+                    "sensor.back_yard_spa_heater_2_state",
+            },
+        )
+
+        self.assertIsNone(cleaned[const_mod.CONF_PUMP_3])
+        self.assertIsNone(cleaned[const_mod.CONF_HEATER_2])
 
 
 class TestSpaConversationMemory(unittest.TestCase):

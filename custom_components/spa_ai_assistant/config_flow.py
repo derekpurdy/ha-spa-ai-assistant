@@ -60,6 +60,14 @@ def _entity_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
             return probatio.Required(key)
         return probatio.Required(key, default=defaults[key])
 
+    def optional_entity(key: str) -> probatio.Optional:
+        value = (defaults or {}).get(key)
+        if value:
+            return probatio.Optional(
+                key, description={"suggested_value": value}
+            )
+        return probatio.Optional(key)
+
     schema_fields: dict[Any, Any] = {
         required(CONF_AI_TASK_ENTITY): ai_task_selector,
         required(CONF_PH_SENSOR): sensor_selector,
@@ -85,20 +93,28 @@ def _entity_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
         ): additional_sensor_selector,
     }
     for pump_key in CONF_PUMP_ENTITIES:
-        schema_fields[
-            probatio.Optional(
-                pump_key,
-                default=(defaults or {}).get(pump_key),
-            )
-        ] = pump_selector
+        schema_fields[optional_entity(pump_key)] = pump_selector
     for heater_key in CONF_HEATER_ENTITIES:
-        schema_fields[
-            probatio.Optional(
-                heater_key,
-                default=(defaults or {}).get(heater_key),
-            )
-        ] = sensor_selector
+        schema_fields[optional_entity(heater_key)] = sensor_selector
     return probatio.Schema(schema_fields)
+
+
+def _normalize_optional_entities(
+    user_input: dict[str, Any], base_data: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Normalize omitted or cleared optional pump and heater fields."""
+    cleaned = dict(user_input)
+    for key in (*CONF_PUMP_ENTITIES, *CONF_HEATER_ENTITIES):
+        value = cleaned.get(key)
+        if isinstance(value, str):
+            value = value.strip() or None
+        if value:
+            cleaned[key] = value
+        elif base_data and base_data.get(key):
+            cleaned[key] = None
+        else:
+            cleaned.pop(key, None)
+    return cleaned
 
 
 class SpaAIAssistantConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -115,7 +131,7 @@ class SpaAIAssistantConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
                 title=INTEGRATION_NAME,
-                data=user_input,
+                data=_normalize_optional_entities(user_input),
             )
 
         return self.async_show_form(
@@ -144,7 +160,12 @@ class SpaAIAssistantOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Update selected entities."""
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            return self.async_create_entry(
+                title="",
+                data=_normalize_optional_entities(
+                    user_input, base_data=self._config_entry.data
+                ),
+            )
 
         defaults = {
             **self._config_entry.data,
