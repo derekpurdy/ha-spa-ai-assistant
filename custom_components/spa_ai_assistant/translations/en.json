@@ -6,7 +6,7 @@
     "step": {
       "user": {
         "title": "Configure Spa AI Assistant",
-        "description": "Choose a data-generating AI Task entity and the pH and ORP sensors. Temperature sensors, display units, up to 5 spa pump entities, and up to 2 heater state sensors are configurable.",
+        "description": "Choose a data-generating AI Task entity and the pH and ORP sensors. Temperature sensors, display units, up to 5 spa pump entities, and up to 2 heater state sensors are configurable. Each analysis fetches official Arctic Spas online references and sends excerpts with readings to the selected AI entity; readings and questions are not sent to the reference websites.",
         "data": {
           "ai_task_entity": "AI Task entity",
           "ph_sensor": "pH sensor",
@@ -24,7 +24,7 @@
           "heater_2": "Heater 2 state"
         },
         "data_description": {
-          "ai_task_entity": "Select an AI Task entity that supports generating data.",
+          "ai_task_entity": "Select an AI Task entity that supports generating data. Official Arctic Spas reference excerpts and your configured readings will be sent to this entity for each analysis.",
           "ph_sensor": "Select the sensor that reports the spa water pH.",
           "orp_sensor": "Select the sensor that reports the spa water ORP.",
           "water_temperature_sensor": "Optional sensor for the current spa water temperature.",
@@ -46,7 +46,7 @@
     "step": {
       "init": {
         "title": "Spa AI Assistant options",
-        "description": "Choose the AI Task entity, spa sensors, preferred temperature display unit, up to 5 spa pump entities, and up to 2 heater state sensors.",
+        "description": "Choose the AI Task entity, spa sensors, preferred temperature display unit, up to 5 spa pump entities, and up to 2 heater state sensors. Each analysis fetches official Arctic Spas online references and sends excerpts with readings to the selected AI entity; readings and questions are not sent to the reference websites.",
         "data": {
           "ai_task_entity": "AI Task entity",
           "ph_sensor": "pH sensor",
@@ -64,7 +64,7 @@
           "heater_2": "Heater 2 state"
         },
         "data_description": {
-          "ai_task_entity": "Select an AI Task entity that supports generating data.",
+          "ai_task_entity": "Select an AI Task entity that supports generating data. Official Arctic Spas reference excerpts and your configured readings will be sent to this entity for each analysis.",
           "ph_sensor": "Select the sensor that reports the spa water pH.",
           "orp_sensor": "Select the sensor that reports the spa water ORP.",
           "water_temperature_sensor": "Optional sensor for the current spa water temperature.",
@@ -85,7 +85,7 @@
   "services": {
     "generate_advice": {
       "name": "Generate water-care advice",
-      "description": "Assess current spa readings using Arctic Spas product guidance, optionally considering a question and additional manual readings.",
+      "description": "Assess current spa readings with configured sensors, optional history, and excerpts fetched from official Arctic Spas online references. Requires internet access.",
       "fields": {
         "question": {
           "name": "Question (optional)",

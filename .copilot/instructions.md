@@ -33,19 +33,31 @@ affiliated with the company.
   and reflect primary sensor availability in the status pill.
 - Follow current Home Assistant integration and custom-panel APIs. Prefer
   Home Assistant services and selectors over custom API calls.
+- For online water-care context, fetch only the fixed official Arctic Spas
+  URLs in `online_references.py`. Send no spa readings or user data to those
+  websites; treat fetched page text as untrusted reference material, cite its
+  supplied source links, and surface unavailable references. Fail explicitly
+  when no official source can be retrieved.
 - Keep setup, options, translations, service metadata, panel configuration,
   and README examples in sync.
 - Keep the optional question, manually entered readings, and optional
   `history_window` recorder trend selector in both the panel and service
-  contract; include optional configured sensor readings and preserve original
-  sensor units in the AI request.
+  contract; include all configured spa sensor and equipment readings in the AI
+  request, preserve original sensor units, and use selected recorder history as
+  background context without treating historical values as current. Compare
+  recent pump activity times with pH and ORP trend timestamps, but do not claim
+  that timing alone proves causation.
+- Fetch current excerpts from the allow-listed official Arctic Spas manual and
+  water-care page for every advice request, pass them to the selected AI Task
+  with source links, and never send sensor readings to those websites.
 - Persist the latest 20 exchanges (with UTC timestamps) in private Home
   Assistant storage and send recent exchanges as future request context.
   Preserve the shared-spa scope, remove legacy storage keys after migration and
   on clear, provide the read-only `get_latest_advice` service to restore the
   latest assessment on load, and use inline confirmation for clearing memory.
 - Treat saved readings as historical, not current. Document that conversation
-  context is sent to the selected AI Task provider.
+  context and retrieved online reference excerpts are sent to the selected AI
+  Task provider.
 - Read sensor states at request time. Reject unknown, unavailable, malformed,
   and non-finite readings; do not silently substitute values.
 - Mark unavailable optional readings as unavailable rather than sending stale

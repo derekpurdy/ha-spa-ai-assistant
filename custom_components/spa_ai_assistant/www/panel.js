@@ -791,8 +791,9 @@ class SpaAIAssistantPanel extends HTMLElement {
               </div>
               <div class="form-footer">
                 <p class="form-note">
-                  Advice is general guidance; verify results with a suitable
-                  test kit.
+                  Official Arctic Spas references are fetched for each analysis;
+                  Home Assistant needs internet access. Advice is general
+                  guidance; verify readings with a suitable test kit.
                 </p>
                 <button class="primary-button" id="generate-advice" type="submit">
                   Analyze water readings
@@ -834,8 +835,11 @@ class SpaAIAssistantPanel extends HTMLElement {
           <footer class="surface privacy">
             <p class="privacy-copy">
               Recent questions, readings, and advice are stored locally for this
-              spa and shared across Home Assistant users. Up to 20 exchanges
-              may be sent as context with later requests.
+              spa and shared across Home Assistant users. Official Arctic Spas
+              references are fetched online; your readings and questions are
+              not sent to those websites. Retrieved excerpts, current readings,
+              questions, and up to 20 saved exchanges are sent to the selected
+              AI provider.
             </p>
             <div class="privacy-actions">
               <button class="secondary-button" id="clear-memory" type="button">
@@ -1538,7 +1542,10 @@ class SpaAIAssistantPanel extends HTMLElement {
     this._userInteractedWithAdvice = true;
     button.disabled = true;
     adviceCard.hidden = true;
-    this._setStatus("Reviewing your readings with the AI assistant...", "loading");
+    this._setStatus(
+      "Fetching official guidance and reviewing your readings...",
+      "loading",
+    );
 
     try {
       const result = await this._hass.callService(

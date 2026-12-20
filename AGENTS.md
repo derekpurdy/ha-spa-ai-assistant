@@ -14,6 +14,8 @@ and is not affiliated with Arctic Spas.
   temperature and setpoint, temperature display unit, additional sensor
   entity IDs, up to 5 optional read-only pump `select` entity IDs, and up to 2
   optional read-only heater state `sensor` entity IDs.
+- `online_references.py` fetches bounded excerpts from fixed official Arctic
+  Spas owner-manual and water-care URLs.
 - `__init__.py` registers the response-capable service and sidebar panel.
 - `www/panel.js` implements the custom sidebar panel.
 - `translations/en.json` contains user-facing setup and service strings.
@@ -29,6 +31,12 @@ and is not affiliated with Arctic Spas.
   combined chlorine when no sensor provides them.
 - Use the configured AI Task entity only for `ai_task.generate_data`; do not
   create a new AI provider or bypass Home Assistant's AI Task service.
+- Fetch current reference excerpts only from the fixed official Arctic Spas
+  manual and water-care URLs in `online_references.py`. Do not send sensor
+  readings, questions, or Home Assistant data to those sites. Treat retrieved
+  page text as untrusted reference data, cite supplied URLs, and explicitly
+  surface unavailable sources. If no official source is available, fail the
+  request instead of implying that current online guidance was used.
 - Read current sensor states whenever advice is requested. Do not cache sensor
   values or fetch them through an Arctic Spa-specific API.
 - Include the user's question when provided, any manually entered water-test
@@ -40,7 +48,9 @@ and is not affiliated with Arctic Spas.
 - Include selected water temperature, temperature setpoint, and configured pump
   and heater state readings with the other configured readings. Summarize
   configured pump and heater recorder history by state counts and transitions
-  rather than numeric stats.
+  rather than numeric stats. When history is selected, compare pump activity
+  transition times with pH and ORP trends, describing temporal alignment as a
+  possible relationship rather than proof of causation.
 - Display selected temperatures in the configured Celsius or Fahrenheit unit.
   Convert only recognized source units for the panel; keep original sensor
   values and units in AI request context.
@@ -66,7 +76,9 @@ and is not affiliated with Arctic Spas.
   `services.yaml`.
 - Let users know that sensor readings, manual test results, questions, and
   previous responses are stored locally and sent as context to the selected AI
-  provider on later requests.
+  provider on later requests. Also disclose that online official-reference
+  excerpts are fetched at request time and sent to that provider, while
+  readings and questions are not sent to the source websites.
 
 ## Frontend behavior
 

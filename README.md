@@ -63,11 +63,14 @@ a primary sensor is unavailable. Ask a specific
 question and add manually measured results that do not have sensors, or leave
 the question blank for an assessment based on available information. You can
 also choose an optional **Include recent sensor history** window (30 minutes,
-6 hours, 24 hours, 3 days, or 7 days) to include summarized recorder trends
-alongside current readings (including pump and heater state counts and
-transitions when configured); 24 hours is usually more informative than 30
-minutes
-for slow pH and ORP drift. Select
+6 hours, 24 hours, 3 days, or 7 days). The assistant considers all configured
+spa readings together, including additional sensors, temperature, and pump or
+heater states. When a history window is selected, it also uses the summarized
+recorder trends alongside current readings (including pump and heater state
+counts and transitions when configured). The assessment can compare recent pump
+activity with pH and ORP trend timing as context, not as proof of causation.
+Twenty-four hours is usually more informative than 30 minutes for slow pH and
+ORP drift. Select
 **Analyze water readings** to send the information to the configured AI Task
 entity. The most recent saved assessment and its timestamp are restored when you
 reopen the panel, and a **Copy** button lets you copy the assessment text. The
@@ -83,7 +86,14 @@ quantities or control spa equipment. Water-care advice ends with a brief,
 friendly wish for your spa time. The selected AI provider receives
 configured sensor states, manually entered readings, your optional question or
 requested analysis, any selected sensor history summary, and saved conversation
-history when you request advice.
+history when you request advice. Each analysis also fetches relevant excerpts
+from the official [Arctic Spas International Owner's Manual](https://ownersmanual.arcticspas.com/)
+and [Arctic Spas salt-water care guidance](https://www.arcticspas.com/salt-water-hot-tubs/),
+then includes those excerpts and source links in the AI request and response.
+Home Assistant needs outbound internet access. Sensor readings, questions, and
+other Home Assistant data are not sent to the source websites; retrieved text
+is sent to the selected AI provider with the analysis context. If neither
+official source is available, advice generation returns an explicit error.
 
 ## Conversation memory
 
@@ -94,6 +104,14 @@ and the AI response. Recent history is included as context in future requests;
 old readings are treated as history, not as current values. Up to 12,000
 characters of recent memory are included in each AI request. The saved memory is
 shared by Home Assistant users for this configured spa.
+
+For each analysis, Home Assistant retrieves relevant current excerpts from the
+official Arctic Spas manual and salt-water care page using fixed URLs. It sends
+no sensor readings or personal data to those websites. Retrieved excerpts,
+configured readings, your question, and saved conversation context are sent to
+the selected AI Task provider. If a source is unavailable, the response lists
+that limitation; if both sources are unavailable, the request fails rather than
+silently claiming to have used online guidance.
 
 Use **Clear saved memory** in the sidebar (with inline confirmation), or call
 `spa_ai_assistant.clear_memory`, to delete both current and migrated legacy
@@ -124,11 +142,13 @@ response_variable: water_care
 The service response is available as `water_care.advice`. An unavailable,
 unknown, or non-numeric pH or ORP reading causes an error instead of sending
 incomplete primary readings to the AI provider. Unavailable optional sensor
-readings are identified as unavailable, not replaced with old values.
+readings are identified as unavailable, not replaced with old values. The
+response includes links to official online references supplied to the AI.
 
 ## Development
 
 - Integration code: `custom_components/spa_ai_assistant/`
+- Online references: `custom_components/spa_ai_assistant/online_references.py`
 - Sidebar panel: `custom_components/spa_ai_assistant/www/panel.js`
 - Run `python3 -m compileall custom_components/spa_ai_assistant` to check
   Python syntax.

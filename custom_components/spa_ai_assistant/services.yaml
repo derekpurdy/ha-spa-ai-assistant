@@ -1,6 +1,9 @@
 generate_advice:
   name: Generate water-care advice
-  description: Assess current spa readings using Arctic Spas product guidance, optionally considering a question and additional manual readings.
+  description: >-
+    Assess current spa readings with configured sensors, optional history, and
+    excerpts fetched from official Arctic Spas online references. Requires
+    internet access.
   fields:
     question:
       name: Question (optional)
