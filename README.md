@@ -76,6 +76,10 @@ entity. The most recent saved assessment and its timestamp are restored when you
 reopen the panel, and a **Copy** button lets you copy the assessment text. The
 response is displayed as structured content, including formatted headings, lists,
 and safe external links.
+Configured pumps and heaters are shown as counts rather than live states, while
+their current values remain available to the assistant for assessments. Use the
+**Integration settings** link in the panel header to change the selected
+entities.
 
 The result is general information, not a substitute for testing the water or
 following official Arctic Spas product instructions. This integration provides

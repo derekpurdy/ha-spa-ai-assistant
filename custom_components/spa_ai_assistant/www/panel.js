@@ -112,6 +112,19 @@ class SpaAIAssistantPanel extends HTMLElement {
             max-width: 600px;
           }
 
+          .settings-link {
+            color: var(--primary-color);
+            display: inline-flex;
+            font-weight: 650;
+            margin-top: 12px;
+            text-underline-offset: 3px;
+          }
+
+          .settings-link:focus-visible {
+            outline: 2px solid var(--primary-color);
+            outline-offset: 3px;
+          }
+
           .bear-mascot {
             display: block;
             height: clamp(92px, 14vw, 144px);
@@ -277,6 +290,13 @@ class SpaAIAssistantPanel extends HTMLElement {
             font-size: 0.86rem;
             font-weight: 600;
             margin: 0 0 10px;
+          }
+
+          .equipment-count {
+            color: var(--secondary-text-color);
+            font-size: 0.92rem;
+            line-height: 1.45;
+            margin: 0;
           }
 
           .field-grid {
@@ -650,6 +670,12 @@ class SpaAIAssistantPanel extends HTMLElement {
                 Understand your readings and find a clear next step for your
                 spa's water.
               </p>
+              <a
+                class="settings-link"
+                href="/config/integrations/integration/${DOMAIN}"
+              >
+                Integration settings
+              </a>
             </div>
             <img
               class="bear-mascot"
@@ -717,20 +743,10 @@ class SpaAIAssistantPanel extends HTMLElement {
               ></div>
             </section>
             <section class="additional-sensors" id="pumps" hidden>
-              <h3>Pumps</h3>
-              <div
-                class="reading-grid"
-                id="pump-values"
-                aria-label="Configured spa pumps"
-              ></div>
+              <p class="equipment-count" id="pump-count"></p>
             </section>
             <section class="additional-sensors" id="heaters" hidden>
-              <h3>Heaters</h3>
-              <div
-                class="reading-grid"
-                id="heater-values"
-                aria-label="Configured spa heaters"
-              ></div>
+              <p class="equipment-count" id="heater-count"></p>
             </section>
           </section>
 
@@ -967,8 +983,6 @@ class SpaAIAssistantPanel extends HTMLElement {
       config.water_temperature_entity_id,
       config.temperature_setpoint_entity_id,
       ...(config.additional_sensor_ids || []),
-      ...pumpEntityIds,
-      ...heaterEntityIds,
     ].filter(Boolean);
     const states = entityIds.map((entityId) => {
       const entity = this._hass.states[entityId];
@@ -982,7 +996,12 @@ class SpaAIAssistantPanel extends HTMLElement {
         entity.attributes.friendly_name ?? null,
       ];
     });
-    return JSON.stringify([config.temperature_unit ?? null, states]);
+    return JSON.stringify([
+      config.temperature_unit ?? null,
+      states,
+      pumpEntityIds,
+      heaterEntityIds,
+    ]);
   }
 
   _updateLivePill(phAvailable, orpAvailable) {
@@ -1149,47 +1168,27 @@ class SpaAIAssistantPanel extends HTMLElement {
     }
   }
 
-  _renderNamedEntities(sectionId, gridId, items) {
+  _renderConfiguredCount(sectionId, countId, label, items) {
     const section = this.shadowRoot.getElementById(sectionId);
-    const grid = this.shadowRoot.getElementById(gridId);
     const seen = new Set();
-    const visibleItems = items.filter((item) => {
+    for (const item of items) {
       if (!item || !item.entity_id || seen.has(item.entity_id)) {
-        return false;
+        continue;
       }
       seen.add(item.entity_id);
-      return true;
-    });
-    grid.replaceChildren();
-
-    section.hidden = visibleItems.length === 0;
-    for (const item of visibleItems) {
-      const entity = this._hass.states[item.entity_id];
-      const card = document.createElement("article");
-      card.className = "reading-card";
-
-      const label = document.createElement("p");
-      label.className = "reading-label";
-      label.textContent =
-        (entity && entity.attributes.friendly_name) ||
-        item.label ||
-        item.entity_id;
-
-      const value = document.createElement("p");
-      value.className = "reading-value";
-      value.textContent = this._getSensorValue(item.entity_id);
-
-      card.append(label, value);
-      grid.appendChild(card);
     }
+
+    section.hidden = seen.size === 0;
+    this.shadowRoot.getElementById(countId).textContent =
+      `${label}: ${seen.size} configured`;
   }
 
   _renderPumps(pumps) {
-    this._renderNamedEntities("pumps", "pump-values", pumps);
+    this._renderConfiguredCount("pumps", "pump-count", "Pumps", pumps);
   }
 
   _renderHeaters(heaters) {
-    this._renderNamedEntities("heaters", "heater-values", heaters);
+    this._renderConfiguredCount("heaters", "heater-count", "Heaters", heaters);
   }
 
   _setPrimarySensor(
