@@ -402,6 +402,311 @@ class TestIntegrationHelpers(unittest.TestCase):
         self.assertIn("pH: 2 samples", result)
         self.assertIn("delta +0.1", result)
 
+    def test_configured_pumps_and_formatting(self):
+        self.assertEqual(
+            const_mod.CONF_PUMP_ENTITIES,
+            ("pump_1", "pump_2", "pump_3", "pump_4", "pump_5"),
+        )
+        entry = types.SimpleNamespace(
+            data={
+                const_mod.CONF_PUMP_1: "select.back_yard_spa_pump_1",
+                const_mod.CONF_PUMP_2: "select.back_yard_spa_pump_1",
+                const_mod.CONF_PUMP_4: "select.back_yard_spa_pump_4",
+            },
+            options={},
+        )
+        config = integration._entry_config(entry)
+        self.assertIsNone(config[const_mod.CONF_PUMP_3])
+        self.assertIsNone(config[const_mod.CONF_PUMP_5])
+        self.assertEqual(
+            integration._configured_pumps(config),
+            [
+                ("Pump 1", "select.back_yard_spa_pump_1"),
+                ("Pump 4", "select.back_yard_spa_pump_4"),
+            ],
+        )
+
+        hass = _FakeHass(
+            {
+                "select.back_yard_spa_pump_1": _FakeState(
+                    "low", {"friendly_name": "Back Yard Spa Pump 1"}
+                ),
+                "select.back_yard_spa_pump_2": _FakeState("off"),
+                "select.back_yard_spa_pump_3": _FakeState("unavailable"),
+                "select.back_yard_spa_pump_4": _FakeState("unknown"),
+                "select.back_yard_spa_pump_5": _FakeState("   "),
+            }
+        )
+        self.assertEqual(
+            integration._format_pump_state(
+                hass, "Pump 1", "select.back_yard_spa_pump_1"
+            ),
+            "Pump 1 (Back Yard Spa Pump 1): low",
+        )
+        self.assertEqual(
+            integration._format_pump_state(
+                hass, "Pump 2", "select.back_yard_spa_pump_2"
+            ),
+            "Pump 2 (select.back_yard_spa_pump_2): off",
+        )
+        for index, entity_id in (
+            (3, "select.back_yard_spa_pump_3"),
+            (4, "select.back_yard_spa_pump_4"),
+            (5, "select.back_yard_spa_pump_5"),
+            (6, "select.missing_pump"),
+        ):
+            self.assertEqual(
+                integration._format_pump_state(hass, f"Pump {index}", entity_id),
+                f"Pump {index} ({entity_id}): unavailable",
+            )
+
+    def test_summarize_state_history_and_mixed_recorder_fetch(self):
+        base = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
+        pump_states = [
+            types.SimpleNamespace(state="off", last_updated=base, attributes={}),
+            types.SimpleNamespace(
+                state="unavailable",
+                last_updated=base + timedelta(minutes=5),
+                attributes={},
+            ),
+            types.SimpleNamespace(
+                state="low",
+                last_updated=base + timedelta(minutes=10),
+                attributes={},
+            ),
+            types.SimpleNamespace(
+                state="low",
+                last_updated=base + timedelta(minutes=15),
+                attributes={},
+            ),
+            types.SimpleNamespace(
+                state="high",
+                last_updated=base + timedelta(minutes=20),
+                attributes={},
+            ),
+        ]
+        summary = integration._summarize_state_history(
+            "Pump 1", "select.back_yard_spa_pump_1", pump_states
+        )
+        self.assertIn(
+            "Pump 1: 4 samples (off=1, low=2, high=1), 1 unavailable/unknown",
+            summary,
+        )
+        self.assertIn("start off", summary)
+        self.assertIn("latest high", summary)
+        self.assertIn("Transitions (UTC): 12-18 12:00Z off, 12-18 12:10Z low, 12-18 12:20Z high", summary)
+        self.assertIn(
+            "no state history in this window.",
+            integration._summarize_state_history(
+                "Pump 2", "select.back_yard_spa_pump_2", []
+            ),
+        )
+
+        recent = datetime.now(timezone.utc) - timedelta(minutes=10)
+        hass = _FakeHass()
+        hass.config = types.SimpleNamespace(components={"recorder"})
+
+        class _FakeRecorderInstance:
+            async def async_add_executor_job(self, func, *args):
+                return func(*args)
+
+        recorder_mod = types.ModuleType("homeassistant.components.recorder")
+        recorder_mod.get_instance = lambda _hass: _FakeRecorderInstance()
+        history_mod = types.ModuleType("homeassistant.components.recorder.history")
+        history_mod.get_significant_states = lambda *_args, **_kwargs: {
+            "sensor.ph": [
+                types.SimpleNamespace(state="7.4", last_updated=recent, attributes={}),
+            ],
+            "select.back_yard_spa_pump_1": [
+                types.SimpleNamespace(state="low", last_updated=recent, attributes={}),
+            ],
+        }
+        sys.modules["homeassistant.components.recorder"] = recorder_mod
+        sys.modules["homeassistant.components.recorder.history"] = history_mod
+        try:
+            result = self._run(
+                integration._async_fetch_sensor_history(
+                    hass,
+                    ["sensor.ph", "select.back_yard_spa_pump_1"],
+                    "30m",
+                    {
+                        "sensor.ph": "pH",
+                        "select.back_yard_spa_pump_1": "Pump 1",
+                    },
+                    {"sensor.ph": ""},
+                    state_entity_ids={"select.back_yard_spa_pump_1"},
+                )
+            )
+        finally:
+            sys.modules.pop("homeassistant.components.recorder", None)
+            sys.modules.pop("homeassistant.components.recorder.history", None)
+
+        self.assertIn("pH: 1 samples", result)
+        self.assertIn("Pump 1: 1 samples (low=1)", result)
+
+    def test_generate_advice_includes_pumps_in_prompt_and_memory(self):
+        captured = {}
+
+        class _FakeServices:
+            async def async_call(self, domain, service, service_data, **kwargs):
+                captured["domain"] = domain
+                captured["service"] = service
+                captured["data"] = service_data
+                return {"data": "Everything looks balanced."}
+
+        hass = _FakeHass(
+            {
+                "sensor.ph": _FakeState("7.4"),
+                "sensor.orp": _FakeState("650", {"unit_of_measurement": "mV"}),
+                "select.back_yard_spa_pump_1": _FakeState(
+                    "low", {"friendly_name": "Back Yard Spa Pump 1"}
+                ),
+                "select.back_yard_spa_pump_2": _FakeState("unavailable"),
+            }
+        )
+        hass.services = _FakeServices()
+        hass.config = types.SimpleNamespace(components=set())
+        entry = types.SimpleNamespace(
+            data={
+                const_mod.CONF_AI_TASK_ENTITY: "ai_task.spa",
+                const_mod.CONF_PH_SENSOR: "sensor.ph",
+                const_mod.CONF_ORP_SENSOR: "sensor.orp",
+                const_mod.CONF_PUMP_1: "select.back_yard_spa_pump_1",
+                const_mod.CONF_PUMP_2: "select.back_yard_spa_pump_2",
+            },
+            options={},
+        )
+        memory = memory_mod.SpaConversationMemory(hass)
+        runtime = integration.RuntimeData(entry=entry, memory=memory)
+        call = types.SimpleNamespace(hass=hass, data={}, context=None)
+
+        response = self._run(
+            integration._async_generate_advice_with_memory(call, runtime)
+        )
+        self.assertEqual(response["advice"], "Everything looks balanced.")
+        self.assertEqual(captured["domain"], "ai_task")
+        self.assertEqual(captured["service"], "generate_data")
+        instructions = captured["data"]["instructions"]
+        self.assertIn("Pump 1 (Back Yard Spa Pump 1): low", instructions)
+        self.assertIn("Pump 2 (select.back_yard_spa_pump_2): unavailable", instructions)
+        latest = self._run(memory.async_get_latest_exchange())
+        self.assertIn("Pump 1 (Back Yard Spa Pump 1): low", latest["sensor_readings"])
+        self.assertIn(
+            "Pump 2 (select.back_yard_spa_pump_2): unavailable",
+            latest["sensor_readings"],
+        )
+
+    def test_configured_heaters_and_formatting(self):
+        self.assertEqual(
+            const_mod.CONF_HEATER_ENTITIES,
+            ("heater_1", "heater_2"),
+        )
+        entry = types.SimpleNamespace(
+            data={
+                const_mod.CONF_HEATER_1: "sensor.back_yard_spa_heater_1_state",
+                const_mod.CONF_HEATER_2: "sensor.back_yard_spa_heater_1_state",
+            },
+            options={},
+        )
+        config = integration._entry_config(entry)
+        self.assertEqual(
+            integration._configured_heaters(config),
+            [("Heater 1", "sensor.back_yard_spa_heater_1_state")],
+        )
+
+        empty_config = integration._entry_config(
+            types.SimpleNamespace(data={}, options={})
+        )
+        self.assertIsNone(empty_config[const_mod.CONF_HEATER_1])
+        self.assertIsNone(empty_config[const_mod.CONF_HEATER_2])
+
+        hass = _FakeHass(
+            {
+                "sensor.back_yard_spa_heater_1_state": _FakeState(
+                    "heating", {"friendly_name": "Back Yard Spa Heater 1 State"}
+                ),
+                "sensor.back_yard_spa_heater_2_state": _FakeState("unavailable"),
+            }
+        )
+        self.assertEqual(
+            integration._format_heater_state(
+                hass, "Heater 1", "sensor.back_yard_spa_heater_1_state"
+            ),
+            "Heater 1 (Back Yard Spa Heater 1 State): heating",
+        )
+        self.assertEqual(
+            integration._format_heater_state(
+                hass, "Heater 2", "sensor.back_yard_spa_heater_2_state"
+            ),
+            "Heater 2 (sensor.back_yard_spa_heater_2_state): unavailable",
+        )
+
+    def test_generate_advice_includes_heaters_and_dedups_additional_sensors(self):
+        captured = {}
+
+        class _FakeServices:
+            async def async_call(self, domain, service, service_data, **kwargs):
+                captured["data"] = service_data
+                return {"data": "Heaters look normal."}
+
+        hass = _FakeHass(
+            {
+                "sensor.ph": _FakeState("7.4"),
+                "sensor.orp": _FakeState("650", {"unit_of_measurement": "mV"}),
+                "sensor.back_yard_spa_heater_1_state": _FakeState(
+                    "heating", {"friendly_name": "Back Yard Spa Heater 1 State"}
+                ),
+                "sensor.back_yard_spa_heater_2_state": _FakeState(
+                    "idle", {"friendly_name": "Back Yard Spa Heater 2 State"}
+                ),
+            }
+        )
+        hass.services = _FakeServices()
+        hass.config = types.SimpleNamespace(components=set())
+        entry = types.SimpleNamespace(
+            data={
+                const_mod.CONF_AI_TASK_ENTITY: "ai_task.spa",
+                const_mod.CONF_PH_SENSOR: "sensor.ph",
+                const_mod.CONF_ORP_SENSOR: "sensor.orp",
+                const_mod.CONF_ADDITIONAL_SENSORS: [
+                    "sensor.back_yard_spa_heater_1_state"
+                ],
+                const_mod.CONF_HEATER_1: "sensor.back_yard_spa_heater_1_state",
+                const_mod.CONF_HEATER_2: "sensor.back_yard_spa_heater_2_state",
+            },
+            options={},
+        )
+        memory = memory_mod.SpaConversationMemory(hass)
+        runtime = integration.RuntimeData(entry=entry, memory=memory)
+        call = types.SimpleNamespace(hass=hass, data={}, context=None)
+
+        response = self._run(
+            integration._async_generate_advice_with_memory(call, runtime)
+        )
+        self.assertEqual(response["advice"], "Heaters look normal.")
+        instructions = captured["data"]["instructions"]
+        self.assertIn(
+            "Heater 1 (Back Yard Spa Heater 1 State): heating", instructions
+        )
+        self.assertIn(
+            "Heater 2 (Back Yard Spa Heater 2 State): idle", instructions
+        )
+        self.assertEqual(
+            instructions.count("Back Yard Spa Heater 1 State"), 1
+        )
+        latest = self._run(memory.async_get_latest_exchange())
+        self.assertIn(
+            "Heater 1 (Back Yard Spa Heater 1 State): heating",
+            latest["sensor_readings"],
+        )
+        self.assertIn(
+            "Heater 2 (Back Yard Spa Heater 2 State): idle",
+            latest["sensor_readings"],
+        )
+        self.assertEqual(
+            latest["sensor_readings"].count("Back Yard Spa Heater 1 State"), 1
+        )
+
 
 class TestStaticAssets(unittest.TestCase):
     def test_json_files_valid(self):
@@ -437,7 +742,26 @@ class TestStaticAssets(unittest.TestCase):
         self.assertIn("_buildReadingsSnapshot", source)
         self.assertIn("_isEntityAvailable", source)
         self.assertIn("READING_THRESHOLDS", source)
+        self.assertIn("_renderPumps", source)
+        self.assertIn('id="pumps"', source)
+        self.assertIn("_renderHeaters", source)
+        self.assertIn('id="heaters"', source)
         self.assertNotIn("eyebrow", source)
+
+    def test_pump_and_heater_translations_present_in_config_and_options(self):
+        translations = json.loads(
+            (COMPONENT_DIR / "translations" / "en.json").read_text(encoding="utf-8")
+        )
+        for section in (
+            translations["config"]["step"]["user"],
+            translations["options"]["step"]["init"],
+        ):
+            for entity_key in (
+                *const_mod.CONF_PUMP_ENTITIES,
+                *const_mod.CONF_HEATER_ENTITIES,
+            ):
+                self.assertIn(entity_key, section["data"])
+                self.assertIn(entity_key, section["data_description"])
 
 
 if __name__ == "__main__":

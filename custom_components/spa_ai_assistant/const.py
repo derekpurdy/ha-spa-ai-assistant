@@ -17,6 +17,24 @@ CONF_WATER_TEMPERATURE_SENSOR = "water_temperature_sensor"
 CONF_TEMPERATURE_SETPOINT_SENSOR = "temperature_setpoint_sensor"
 CONF_TEMPERATURE_UNIT = "temperature_unit"
 CONF_ADDITIONAL_SENSORS = "additional_sensors"
+CONF_PUMP_1 = "pump_1"
+CONF_PUMP_2 = "pump_2"
+CONF_PUMP_3 = "pump_3"
+CONF_PUMP_4 = "pump_4"
+CONF_PUMP_5 = "pump_5"
+CONF_PUMP_ENTITIES = (
+    CONF_PUMP_1,
+    CONF_PUMP_2,
+    CONF_PUMP_3,
+    CONF_PUMP_4,
+    CONF_PUMP_5,
+)
+CONF_HEATER_1 = "heater_1"
+CONF_HEATER_2 = "heater_2"
+CONF_HEATER_ENTITIES = (
+    CONF_HEATER_1,
+    CONF_HEATER_2,
+)
 
 CONF_QUESTION = "question"
 CONF_ADDITIONAL_READINGS = "additional_readings"

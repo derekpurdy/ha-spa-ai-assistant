@@ -16,8 +16,10 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_ADDITIONAL_SENSORS,
     CONF_AI_TASK_ENTITY,
+    CONF_HEATER_ENTITIES,
     CONF_ORP_SENSOR,
     CONF_PH_SENSOR,
+    CONF_PUMP_ENTITIES,
     CONF_TEMPERATURE_SETPOINT_SENSOR,
     CONF_TEMPERATURE_UNIT,
     CONF_WATER_TEMPERATURE_SENSOR,
@@ -42,6 +44,7 @@ def _entity_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
     additional_sensor_selector = selector.EntitySelector(
         {"filter": {"domain": "sensor"}, "multiple": True}
     )
+    pump_selector = selector.EntitySelector({"filter": {"domain": "select"}})
     temperature_unit_selector = selector.SelectSelector(
         {
             "options": [
@@ -57,32 +60,45 @@ def _entity_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
             return probatio.Required(key)
         return probatio.Required(key, default=defaults[key])
 
-    return probatio.Schema(
-        {
-            required(CONF_AI_TASK_ENTITY): ai_task_selector,
-            required(CONF_PH_SENSOR): sensor_selector,
-            required(CONF_ORP_SENSOR): sensor_selector,
-            probatio.Optional(
-                CONF_WATER_TEMPERATURE_SENSOR,
-                default=(defaults or {}).get(CONF_WATER_TEMPERATURE_SENSOR),
-            ): sensor_selector,
-            probatio.Optional(
-                CONF_TEMPERATURE_SETPOINT_SENSOR,
-                default=(defaults or {}).get(CONF_TEMPERATURE_SETPOINT_SENSOR),
-            ): sensor_selector,
-            probatio.Optional(
+    schema_fields: dict[Any, Any] = {
+        required(CONF_AI_TASK_ENTITY): ai_task_selector,
+        required(CONF_PH_SENSOR): sensor_selector,
+        required(CONF_ORP_SENSOR): sensor_selector,
+        probatio.Optional(
+            CONF_WATER_TEMPERATURE_SENSOR,
+            default=(defaults or {}).get(CONF_WATER_TEMPERATURE_SENSOR),
+        ): sensor_selector,
+        probatio.Optional(
+            CONF_TEMPERATURE_SETPOINT_SENSOR,
+            default=(defaults or {}).get(CONF_TEMPERATURE_SETPOINT_SENSOR),
+        ): sensor_selector,
+        probatio.Optional(
+            CONF_TEMPERATURE_UNIT,
+            default=(defaults or {}).get(
                 CONF_TEMPERATURE_UNIT,
-                default=(defaults or {}).get(
-                    CONF_TEMPERATURE_UNIT,
-                    "°C",
-                ),
-            ): temperature_unit_selector,
+                "°C",
+            ),
+        ): temperature_unit_selector,
+        probatio.Optional(
+            CONF_ADDITIONAL_SENSORS,
+            default=(defaults or {}).get(CONF_ADDITIONAL_SENSORS, []),
+        ): additional_sensor_selector,
+    }
+    for pump_key in CONF_PUMP_ENTITIES:
+        schema_fields[
             probatio.Optional(
-                CONF_ADDITIONAL_SENSORS,
-                default=(defaults or {}).get(CONF_ADDITIONAL_SENSORS, []),
-            ): additional_sensor_selector,
-        }
-    )
+                pump_key,
+                default=(defaults or {}).get(pump_key),
+            )
+        ] = pump_selector
+    for heater_key in CONF_HEATER_ENTITIES:
+        schema_fields[
+            probatio.Optional(
+                heater_key,
+                default=(defaults or {}).get(heater_key),
+            )
+        ] = sensor_selector
+    return probatio.Schema(schema_fields)
 
 
 class SpaAIAssistantConfigFlow(ConfigFlow, domain=DOMAIN):

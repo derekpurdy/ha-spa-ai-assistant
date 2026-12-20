@@ -6,7 +6,7 @@
     "step": {
       "user": {
         "title": "Configure Spa AI Assistant",
-        "description": "Choose a data-generating AI Task entity and the pH and ORP sensors. Temperature sensors and display units are configurable.",
+        "description": "Choose a data-generating AI Task entity and the pH and ORP sensors. Temperature sensors, display units, up to 5 spa pump entities, and up to 2 heater state sensors are configurable.",
         "data": {
           "ai_task_entity": "AI Task entity",
           "ph_sensor": "pH sensor",
@@ -14,7 +14,14 @@
           "water_temperature_sensor": "Water temperature sensor",
           "temperature_setpoint_sensor": "Temperature setpoint sensor",
           "temperature_unit": "Temperature display unit",
-          "additional_sensors": "Other spa water sensors"
+          "additional_sensors": "Other spa water sensors",
+          "pump_1": "Pump 1",
+          "pump_2": "Pump 2",
+          "pump_3": "Pump 3",
+          "pump_4": "Pump 4",
+          "pump_5": "Pump 5",
+          "heater_1": "Heater 1 state",
+          "heater_2": "Heater 2 state"
         },
         "data_description": {
           "ai_task_entity": "Select an AI Task entity that supports generating data.",
@@ -23,7 +30,14 @@
           "water_temperature_sensor": "Optional sensor for the current spa water temperature.",
           "temperature_setpoint_sensor": "Optional sensor for the desired spa water temperature.",
           "temperature_unit": "Choose whether temperature readings are displayed in Celsius or Fahrenheit.",
-          "additional_sensors": "Optional sensors for other spa water readings, such as alkalinity or salt."
+          "additional_sensors": "Optional sensors for other spa water readings, such as alkalinity or salt.",
+          "pump_1": "Optional select entity reporting Pump 1 state (read-only).",
+          "pump_2": "Optional select entity reporting Pump 2 state (read-only).",
+          "pump_3": "Optional select entity reporting Pump 3 state (read-only).",
+          "pump_4": "Optional select entity reporting Pump 4 state (read-only).",
+          "pump_5": "Optional select entity reporting Pump 5 state (read-only).",
+          "heater_1": "Optional sensor reporting Heater 1 state (read-only).",
+          "heater_2": "Optional sensor reporting Heater 2 state (read-only)."
         }
       }
     }
@@ -32,7 +46,7 @@
     "step": {
       "init": {
         "title": "Spa AI Assistant options",
-        "description": "Choose the AI Task entity, spa sensors, and preferred temperature display unit.",
+        "description": "Choose the AI Task entity, spa sensors, preferred temperature display unit, up to 5 spa pump entities, and up to 2 heater state sensors.",
         "data": {
           "ai_task_entity": "AI Task entity",
           "ph_sensor": "pH sensor",
@@ -40,7 +54,14 @@
           "water_temperature_sensor": "Water temperature sensor",
           "temperature_setpoint_sensor": "Temperature setpoint sensor",
           "temperature_unit": "Temperature display unit",
-          "additional_sensors": "Other spa water sensors"
+          "additional_sensors": "Other spa water sensors",
+          "pump_1": "Pump 1",
+          "pump_2": "Pump 2",
+          "pump_3": "Pump 3",
+          "pump_4": "Pump 4",
+          "pump_5": "Pump 5",
+          "heater_1": "Heater 1 state",
+          "heater_2": "Heater 2 state"
         },
         "data_description": {
           "ai_task_entity": "Select an AI Task entity that supports generating data.",
@@ -49,7 +70,14 @@
           "water_temperature_sensor": "Optional sensor for the current spa water temperature.",
           "temperature_setpoint_sensor": "Optional sensor for the desired spa water temperature.",
           "temperature_unit": "Choose whether temperature readings are displayed in Celsius or Fahrenheit.",
-          "additional_sensors": "Optional sensors for other spa water readings, such as alkalinity or salt."
+          "additional_sensors": "Optional sensors for other spa water readings, such as alkalinity or salt.",
+          "pump_1": "Optional select entity reporting Pump 1 state (read-only).",
+          "pump_2": "Optional select entity reporting Pump 2 state (read-only).",
+          "pump_3": "Optional select entity reporting Pump 3 state (read-only).",
+          "pump_4": "Optional select entity reporting Pump 4 state (read-only).",
+          "pump_5": "Optional select entity reporting Pump 5 state (read-only).",
+          "heater_1": "Optional sensor reporting Heater 1 state (read-only).",
+          "heater_2": "Optional sensor reporting Heater 2 state (read-only)."
         }
       }
     }

@@ -11,8 +11,9 @@ and is not affiliated with Arctic Spas.
 - `custom_components/spa_ai_assistant/manifest.json` defines the
   integration and its Home Assistant dependencies.
 - `config_flow.py` collects and edits the AI Task, pH, ORP, optional water
-  temperature and setpoint, temperature display unit, and additional sensor
-  entity IDs.
+  temperature and setpoint, temperature display unit, additional sensor
+  entity IDs, up to 5 optional read-only pump `select` entity IDs, and up to 2
+  optional read-only heater state `sensor` entity IDs.
 - `__init__.py` registers the response-capable service and sidebar panel.
 - `www/panel.js` implements the custom sidebar panel.
 - `translations/en.json` contains user-facing setup and service strings.
@@ -36,8 +37,10 @@ and is not affiliated with Arctic Spas.
   historical trends as background context. When no question is provided,
   request an assessment based on available information. Clearly distinguish
   user-entered values from sensor readings.
-- Include selected water temperature and temperature setpoint sensor readings
-  with the other configured readings.
+- Include selected water temperature, temperature setpoint, and configured pump
+  and heater state readings with the other configured readings. Summarize
+  configured pump and heater recorder history by state counts and transitions
+  rather than numeric stats.
 - Display selected temperatures in the configured Celsius or Fahrenheit unit.
   Convert only recognized source units for the panel; keep original sensor
   values and units in AI request context.
@@ -55,8 +58,9 @@ and is not affiliated with Arctic Spas.
   unattended treatment behavior.
 - Limit product-specific advice to Arctic Spas products. Do not recommend or
   provide instructions for other brands; politely decline unrelated requests.
-- Keep all water sensor selectors limited to `sensor` entities and the AI
-  selector limited to AI Task entities that support data generation.
+- Keep all water sensor and heater state selectors limited to `sensor` entities,
+  pump selectors limited to `select` entities (read-only), and the AI selector
+  limited to AI Task entities that support data generation.
 - Keep the options flow synchronized with the panel configuration and service.
 - Keep user-facing text in `translations/en.json` and service metadata in
   `services.yaml`.
@@ -71,7 +75,8 @@ and is not affiliated with Arctic Spas.
   success/warning/error theme variables and visible range/status captions for
   ideal, slightly out-of-range, and far out-of-range Arctic Spas targets; treat unavailable, unknown, empty, or unexpected-unit readings
   as `Unavailable` and reflect primary sensor availability in the status pill.
-- Keep optional water temperature and setpoint cards hidden until configured.
+- Keep optional water temperature, setpoint, pump, and heater sections hidden
+  until configured.
 - Render supported Markdown in AI responses with DOM nodes and `textContent`;
   validate link protocols, open safe links in a new tab with
   `rel="noopener noreferrer"`, and never insert provider output as HTML.

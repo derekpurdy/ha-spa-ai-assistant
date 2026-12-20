@@ -716,6 +716,22 @@ class SpaAIAssistantPanel extends HTMLElement {
                 aria-label="Additional water readings"
               ></div>
             </section>
+            <section class="additional-sensors" id="pumps" hidden>
+              <h3>Pumps</h3>
+              <div
+                class="reading-grid"
+                id="pump-values"
+                aria-label="Configured spa pumps"
+              ></div>
+            </section>
+            <section class="additional-sensors" id="heaters" hidden>
+              <h3>Heaters</h3>
+              <div
+                class="reading-grid"
+                id="heater-values"
+                aria-label="Configured spa heaters"
+              ></div>
+            </section>
           </section>
 
           <section class="surface" aria-labelledby="assessment-title">
@@ -905,16 +921,22 @@ class SpaAIAssistantPanel extends HTMLElement {
       config.temperature_setpoint_entity_id,
       config.temperature_unit,
     );
+    const pumps = config.pumps || [];
+    const heaters = config.heaters || [];
     const dedicatedSensorIds = new Set(
       [
         config.water_temperature_entity_id,
         config.temperature_setpoint_entity_id,
+        ...pumps.map((pump) => pump && pump.entity_id),
+        ...heaters.map((heater) => heater && heater.entity_id),
       ].filter(Boolean),
     );
     this._renderAdditionalSensors(
       config.additional_sensor_ids || [],
       dedicatedSensorIds,
     );
+    this._renderPumps(pumps);
+    this._renderHeaters(heaters);
   }
 
   _isEntityAvailable(entity) {
@@ -929,12 +951,20 @@ class SpaAIAssistantPanel extends HTMLElement {
   }
 
   _buildReadingsSnapshot(config) {
+    const pumpEntityIds = (config.pumps || [])
+      .map((pump) => pump && pump.entity_id)
+      .filter(Boolean);
+    const heaterEntityIds = (config.heaters || [])
+      .map((heater) => heater && heater.entity_id)
+      .filter(Boolean);
     const entityIds = [
       config.ph_entity_id,
       config.orp_entity_id,
       config.water_temperature_entity_id,
       config.temperature_setpoint_entity_id,
       ...(config.additional_sensor_ids || []),
+      ...pumpEntityIds,
+      ...heaterEntityIds,
     ].filter(Boolean);
     const states = entityIds.map((entityId) => {
       const entity = this._hass.states[entityId];
@@ -1113,6 +1143,49 @@ class SpaAIAssistantPanel extends HTMLElement {
       card.append(label, value);
       grid.appendChild(card);
     }
+  }
+
+  _renderNamedEntities(sectionId, gridId, items) {
+    const section = this.shadowRoot.getElementById(sectionId);
+    const grid = this.shadowRoot.getElementById(gridId);
+    const seen = new Set();
+    const visibleItems = items.filter((item) => {
+      if (!item || !item.entity_id || seen.has(item.entity_id)) {
+        return false;
+      }
+      seen.add(item.entity_id);
+      return true;
+    });
+    grid.replaceChildren();
+
+    section.hidden = visibleItems.length === 0;
+    for (const item of visibleItems) {
+      const entity = this._hass.states[item.entity_id];
+      const card = document.createElement("article");
+      card.className = "reading-card";
+
+      const label = document.createElement("p");
+      label.className = "reading-label";
+      label.textContent =
+        (entity && entity.attributes.friendly_name) ||
+        item.label ||
+        item.entity_id;
+
+      const value = document.createElement("p");
+      value.className = "reading-value";
+      value.textContent = this._getSensorValue(item.entity_id);
+
+      card.append(label, value);
+      grid.appendChild(card);
+    }
+  }
+
+  _renderPumps(pumps) {
+    this._renderNamedEntities("pumps", "pump-values", pumps);
+  }
+
+  _renderHeaters(heaters) {
+    this._renderNamedEntities("heaters", "heater-values", heaters);
   }
 
   _setPrimarySensor(

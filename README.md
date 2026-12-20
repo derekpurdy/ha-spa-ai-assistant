@@ -4,8 +4,10 @@
 
 Spa AI Assistant is a Home Assistant integration that adds a sidebar for
 questions and guidance about spa water. It shares current pH, ORP, optional
-water temperature and temperature setpoint, and other configured sensor
-readings with a selected AI Task entity. You can enter test results that do not
+water temperature and temperature setpoint, up to 5 spa pump entities
+(read-only `select` states), up to 2 heater state sensors (read-only `sensor`
+states), and other configured sensor readings with a selected AI Task entity.
+You can enter test results that do not
 have sensors, such as alkalinity, salt, or combined chlorine.
 
 ## Affiliation
@@ -33,8 +35,10 @@ Add **Spa AI Assistant** from
 **Settings > Devices & services > Add integration**. Select the AI Task entity
 and the pH and ORP sensor entities.
 You can optionally select water temperature and temperature setpoint sensors,
-as well as other spa water sensors. The integration will then appear in the
-sidebar.
+other spa water sensors, up to 5 pump `select` entities (read-only, such as
+`select.back_yard_spa_pump_1`), and up to 2 heater state `sensor` entities
+(read-only, such as `sensor.back_yard_spa_heater_1_state`). The integration
+will then appear in the sidebar.
 
 Use the integration's **Configure** option to change the selected entities.
 Choose Celsius or Fahrenheit as the temperature display unit in setup or
@@ -60,7 +64,9 @@ question and add manually measured results that do not have sensors, or leave
 the question blank for an assessment based on available information. You can
 also choose an optional **Include recent sensor history** window (30 minutes,
 6 hours, 24 hours, 3 days, or 7 days) to include summarized recorder trends
-alongside current readings; 24 hours is usually more informative than 30 minutes
+alongside current readings (including pump and heater state counts and
+transitions when configured); 24 hours is usually more informative than 30
+minutes
 for slow pH and ORP drift. Select
 **Analyze water readings** to send the information to the configured AI Task
 entity. The most recent saved assessment and its timestamp are restored when you

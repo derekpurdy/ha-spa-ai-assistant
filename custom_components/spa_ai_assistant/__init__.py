@@ -30,9 +30,11 @@ from .const import (
     CONF_ADDITIONAL_READINGS,
     CONF_ADDITIONAL_SENSORS,
     CONF_AI_TASK_ENTITY,
+    CONF_HEATER_ENTITIES,
     CONF_HISTORY_WINDOW,
     CONF_ORP_SENSOR,
     CONF_PH_SENSOR,
+    CONF_PUMP_ENTITIES,
     CONF_QUESTION,
     CONF_TEMPERATURE_SETPOINT_SENSOR,
     CONF_TEMPERATURE_UNIT,
@@ -76,7 +78,34 @@ def _entry_config(entry: ConfigEntry) -> dict[str, Any]:
     config.setdefault(CONF_ADDITIONAL_SENSORS, [])
     config.setdefault(CONF_WATER_TEMPERATURE_SENSOR, None)
     config.setdefault(CONF_TEMPERATURE_SETPOINT_SENSOR, None)
+    for key in (*CONF_PUMP_ENTITIES, *CONF_HEATER_ENTITIES):
+        config.setdefault(key, None)
     return config
+
+
+def _configured_named_entities(
+    config: dict[str, Any], keys: tuple[str, ...], prefix: str
+) -> list[tuple[str, str]]:
+    """Return configured (label, entity_id) pairs, deduplicated."""
+    entities: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for index, key in enumerate(keys, start=1):
+        entity_id = config.get(key)
+        if not entity_id or entity_id in seen:
+            continue
+        seen.add(entity_id)
+        entities.append((f"{prefix} {index}", entity_id))
+    return entities
+
+
+def _configured_pumps(config: dict[str, Any]) -> list[tuple[str, str]]:
+    """Return configured (label, entity_id) pairs for pumps, deduplicated."""
+    return _configured_named_entities(config, CONF_PUMP_ENTITIES, "Pump")
+
+
+def _configured_heaters(config: dict[str, Any]) -> list[tuple[str, str]]:
+    """Return configured (label, entity_id) pairs for heaters, deduplicated."""
+    return _configured_named_entities(config, CONF_HEATER_ENTITIES, "Heater")
 
 
 def _read_sensor_value(
@@ -113,9 +142,41 @@ def _format_additional_sensor(hass: HomeAssistant, entity_id: str) -> str:
     return f"{name}: {state.state} {unit}".strip()
 
 
+def _format_named_state(
+    hass: HomeAssistant, label: str, entity_id: str
+) -> str:
+    """Return a readable current state for a configured equipment entity."""
+    state = hass.states.get(entity_id)
+    if (
+        state is None
+        or state.state in (None, STATE_UNKNOWN, STATE_UNAVAILABLE)
+        or not str(state.state).strip()
+    ):
+        return f"{label} ({entity_id}): unavailable"
+
+    name = state.attributes.get("friendly_name")
+    if name:
+        return f"{label} ({name}): {state.state}"
+    return f"{label} ({entity_id}): {state.state}"
+
+
+def _format_pump_state(
+    hass: HomeAssistant, label: str, entity_id: str
+) -> str:
+    """Return a readable current state for a configured pump entity."""
+    return _format_named_state(hass, label, entity_id)
+
+
+def _format_heater_state(
+    hass: HomeAssistant, label: str, entity_id: str
+) -> str:
+    """Return a readable current state for a configured heater entity."""
+    return _format_named_state(hass, label, entity_id)
+
+
 def _sample_points(
-    points: list[tuple[datetime, float]], max_points: int
-) -> list[tuple[datetime, float]]:
+    points: list[tuple[datetime, Any]], max_points: int
+) -> list[tuple[datetime, Any]]:
     """Evenly downsample ordered points while keeping endpoints."""
     if len(points) <= max_points or max_points <= 2:
         return points if len(points) <= max_points else [points[0], points[-1]]
@@ -191,12 +252,72 @@ def _summarize_sensor_history(
     )
 
 
+def _summarize_state_history(
+    label: str,
+    entity_id: str,
+    states: list[Any],
+) -> str:
+    """Build a compact text summary of categorical recorder history for one entity."""
+    points: list[tuple[datetime, str]] = []
+    unavailable_count = 0
+    for state in states:
+        raw_state = getattr(state, "state", None)
+        if raw_state in (None, STATE_UNKNOWN, STATE_UNAVAILABLE) or not str(
+            raw_state
+        ).strip():
+            unavailable_count += 1
+            continue
+        timestamp = getattr(state, "last_updated", None) or getattr(
+            state, "last_changed", None
+        )
+        if timestamp is None:
+            continue
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        else:
+            timestamp = timestamp.astimezone(timezone.utc)
+        points.append((timestamp, str(raw_state).strip()))
+
+    if not points:
+        return f"{label} ({entity_id}): no state history in this window."
+
+    points.sort(key=lambda item: item[0])
+    counts: dict[str, int] = {}
+    for _, value in points:
+        counts[value] = counts.get(value, 0) + 1
+    counts_summary = ", ".join(
+        f"{value}={count}" for value, count in counts.items()
+    )
+    transitions: list[tuple[datetime, str]] = []
+    for ts, value in points:
+        if not transitions or transitions[-1][1] != value:
+            transitions.append((ts, value))
+    sampled = _sample_points(transitions, MAX_HISTORY_TREND_POINTS)
+    trend = ", ".join(
+        f"{ts.strftime('%m-%d %H:%MZ')} {value}" for ts, value in sampled
+    )
+    gap_note = (
+        f", {unavailable_count} unavailable/unknown"
+        if unavailable_count
+        else ""
+    )
+    start_ts, start_val = points[0]
+    end_ts, end_val = points[-1]
+    return (
+        f"{label}: {len(points)} samples ({counts_summary}){gap_note}; "
+        f"start {start_val} ({start_ts.strftime('%m-%d %H:%MZ')}), "
+        f"latest {end_val} ({end_ts.strftime('%m-%d %H:%MZ')}). "
+        f"Transitions (UTC): {trend}"
+    )
+
+
 async def _async_fetch_sensor_history(
     hass: HomeAssistant,
     entity_ids: list[str],
     window_key: str,
     sensor_labels: dict[str, str],
     fallback_units: dict[str, str],
+    state_entity_ids: set[str] | None = None,
 ) -> str:
     """Fetch and summarize recent Home Assistant recorder history."""
     if not window_key or window_key == HISTORY_WINDOW_NONE:
@@ -233,8 +354,15 @@ async def _async_fetch_sensor_history(
     except Exception:
         return f"Requested window ({label}), but sensor history could not be loaded."
 
+    categorical_ids = state_entity_ids or set()
     summaries = [
-        _summarize_sensor_history(
+        _summarize_state_history(
+            sensor_labels.get(entity_id, entity_id),
+            entity_id,
+            history_map.get(entity_id, []),
+        )
+        if entity_id in categorical_ids
+        else _summarize_sensor_history(
             sensor_labels.get(entity_id, entity_id),
             entity_id,
             history_map.get(entity_id, []),
@@ -309,6 +437,16 @@ async def _async_generate_advice_with_memory(
     )
 
     additional_readings = call.data.get(CONF_ADDITIONAL_READINGS, "").strip()
+    pumps = _configured_pumps(config)
+    heaters = _configured_heaters(config)
+    pump_entity_ids = [entity_id for _, entity_id in pumps]
+    heater_entity_ids = [entity_id for _, entity_id in heaters]
+    excluded_from_additional = {
+        config[CONF_PH_SENSOR],
+        config[CONF_ORP_SENSOR],
+        *pump_entity_ids,
+        *heater_entity_ids,
+    }
     configured_additional_sensors = [
         *config[CONF_ADDITIONAL_SENSORS],
         config[CONF_WATER_TEMPERATURE_SENSOR],
@@ -317,18 +455,26 @@ async def _async_generate_advice_with_memory(
     additional_sensor_ids = [
         entity_id
         for entity_id in dict.fromkeys(configured_additional_sensors)
-        if entity_id
-        and entity_id not in (config[CONF_PH_SENSOR], config[CONF_ORP_SENSOR])
+        if entity_id and entity_id not in excluded_from_additional
     ]
     sensor_readings = "\n".join(
         _format_additional_sensor(call.hass, entity_id)
         for entity_id in additional_sensor_ids
     ) or "No additional sensors are configured."
+    equipment_lines = [
+        *(_format_pump_state(call.hass, label, entity_id) for label, entity_id in pumps),
+        *(
+            _format_heater_state(call.hass, label, entity_id)
+            for label, entity_id in heaters
+        ),
+    ]
     current_sensor_readings = (
         f"pH: {ph_value:g} {ph_unit}\n"
         f"ORP: {orp_value:g} {orp_unit}\n"
         f"{sensor_readings}"
     )
+    if equipment_lines:
+        current_sensor_readings += "\n" + "\n".join(equipment_lines)
     history_window = call.data.get(CONF_HISTORY_WINDOW, HISTORY_WINDOW_NONE)
     sensor_labels = {
         config[CONF_PH_SENSOR]: "pH",
@@ -350,12 +496,25 @@ async def _async_generate_advice_with_memory(
             if state is not None
             else ""
         )
+    for label, entity_id in (*pumps, *heaters):
+        state = call.hass.states.get(entity_id)
+        name = state.attributes.get("friendly_name") if state is not None else None
+        sensor_labels[entity_id] = (
+            f"{label} ({name})" if name and name != label else label
+        )
+    categorical_entity_ids = [*pump_entity_ids, *heater_entity_ids]
     history_summary = await _async_fetch_sensor_history(
         call.hass,
-        [config[CONF_PH_SENSOR], config[CONF_ORP_SENSOR], *additional_sensor_ids],
+        [
+            config[CONF_PH_SENSOR],
+            config[CONF_ORP_SENSOR],
+            *additional_sensor_ids,
+            *categorical_entity_ids,
+        ],
         history_window,
         sensor_labels,
         fallback_units,
+        state_entity_ids=set(categorical_entity_ids),
     )
     history_section = (
         f"Historical sensor trends (background context, not current values):\n"
@@ -513,6 +672,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             )
             or hass.config.units.temperature_unit,
             "additional_sensor_ids": config[CONF_ADDITIONAL_SENSORS],
+            "pumps": [
+                {"label": label, "entity_id": entity_id}
+                for label, entity_id in _configured_pumps(config)
+            ],
+            "heaters": [
+                {"label": label, "entity_id": entity_id}
+                for label, entity_id in _configured_heaters(config)
+            ],
         },
     )
     hass.data[DOMAIN][entry.entry_id] = RuntimeData(entry, memory)
