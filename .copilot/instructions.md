@@ -5,7 +5,9 @@
 This repository is an independent custom Home Assistant integration named
 `spa_ai_assistant`. Its sidebar panel displays configured pH and ORP sensor
 states, optional water temperature and temperature setpoint in the selected
-Celsius or Fahrenheit display unit, and additional sensor states. It calls a
+Celsius or Fahrenheit display unit, up to 5 optional read-only pump `select`
+entities, up to 2 optional read-only heater state `sensor` entities, and
+additional sensor states. It calls a
 selected AI Task entity with an optional user question and optional manually
 entered test readings.
 Product-specific guidance is limited to Arctic Spas, and the project is not
@@ -18,9 +20,11 @@ affiliated with the company.
   the user's optional question, and optional manual results such as alkalinity,
   salt ppm, or combined chlorine. If no question is supplied, request an
   assessment based on current available information.
-- Keep optional water temperature and temperature setpoint selectors in sync
-  across config flow, panel readings, and AI request context; keep those cards
-  hidden on the panel until configured. Convert recognized source temperature
+- Keep optional water temperature, temperature setpoint, pump (`select`,
+  read-only), and heater state (`sensor`, read-only) selectors in sync across
+  config flow, panel readings, and AI request context; keep those cards and
+  the pumps/heaters sections hidden on the panel until configured. Convert
+  recognized source temperature
   units for panel display only; preserve original sensor values and units in
   AI request context.
 - Color pH and ORP cards with Home Assistant success/warning/error theme
