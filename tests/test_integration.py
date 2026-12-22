@@ -1220,6 +1220,12 @@ class TestStaticAssets(unittest.TestCase):
             self.assertTrue(manifest[required_key])
         self.assertEqual(manifest["dependencies"], sorted(manifest["dependencies"]))
         self.assertEqual(manifest["after_dependencies"], ["recorder"])
+        self.assertEqual(
+            manifest["categories"],
+            ["water.pools_spas", "water.water_treatment"],
+        )
+        self.assertTrue((COMPONENT_DIR / "brand" / "icon.png").is_file())
+        self.assertTrue((COMPONENT_DIR / "brand" / "icon@2x.png").is_file())
 
         hacs_config = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
         self.assertTrue(hacs_config.get("name"))

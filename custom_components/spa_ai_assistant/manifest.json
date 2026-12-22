@@ -2,6 +2,7 @@
   "domain": "spa_ai_assistant",
   "name": "Spa AI Assistant",
   "after_dependencies": ["recorder"],
+  "categories": ["water.pools_spas", "water.water_treatment"],
   "codeowners": ["@derekpurdy"],
   "config_flow": true,
   "dependencies": ["ai_task", "frontend", "http", "panel_custom"],
