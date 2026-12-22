@@ -627,6 +627,18 @@ class TestIntegrationHelpers(unittest.TestCase):
         self.assertIn("pH: 2 samples", result)
         self.assertIn("delta +0.1", result)
 
+    def test_pump_entity_selector_domains(self):
+        schema = config_flow_mod._entity_schema()
+        self.assertEqual(
+            schema[("optional", const_mod.CONF_PUMP_1)]["filter"]["domain"],
+            "select",
+        )
+        for pump_key in const_mod.CONF_PUMP_ENTITIES[1:]:
+            self.assertEqual(
+                schema[("optional", pump_key)]["filter"]["domain"],
+                "switch",
+            )
+
     def test_configured_pumps_and_formatting(self):
         self.assertEqual(
             const_mod.CONF_PUMP_ENTITIES,
@@ -636,7 +648,7 @@ class TestIntegrationHelpers(unittest.TestCase):
             data={
                 const_mod.CONF_PUMP_1: "select.back_yard_spa_pump_1",
                 const_mod.CONF_PUMP_2: "select.back_yard_spa_pump_1",
-                const_mod.CONF_PUMP_4: "select.back_yard_spa_pump_4",
+                const_mod.CONF_PUMP_4: "switch.back_yard_spa_pump_4",
             },
             options={},
         )
@@ -647,7 +659,7 @@ class TestIntegrationHelpers(unittest.TestCase):
             integration._configured_pumps(config),
             [
                 ("Pump 1", "select.back_yard_spa_pump_1"),
-                ("Pump 4", "select.back_yard_spa_pump_4"),
+                ("Pump 4", "switch.back_yard_spa_pump_4"),
             ],
         )
 
@@ -656,10 +668,10 @@ class TestIntegrationHelpers(unittest.TestCase):
                 "select.back_yard_spa_pump_1": _FakeState(
                     "low", {"friendly_name": "Back Yard Spa Pump 1"}
                 ),
-                "select.back_yard_spa_pump_2": _FakeState("off"),
-                "select.back_yard_spa_pump_3": _FakeState("unavailable"),
-                "select.back_yard_spa_pump_4": _FakeState("unknown"),
-                "select.back_yard_spa_pump_5": _FakeState("   "),
+                "switch.back_yard_spa_pump_2": _FakeState("off"),
+                "switch.back_yard_spa_pump_3": _FakeState("unavailable"),
+                "switch.back_yard_spa_pump_4": _FakeState("unknown"),
+                "switch.back_yard_spa_pump_5": _FakeState("   "),
             }
         )
         self.assertEqual(
@@ -670,15 +682,15 @@ class TestIntegrationHelpers(unittest.TestCase):
         )
         self.assertEqual(
             integration._format_pump_state(
-                hass, "Pump 2", "select.back_yard_spa_pump_2"
+                hass, "Pump 2", "switch.back_yard_spa_pump_2"
             ),
-            "Pump 2 (select.back_yard_spa_pump_2): off",
+            "Pump 2 (switch.back_yard_spa_pump_2): off",
         )
         for index, entity_id in (
-            (3, "select.back_yard_spa_pump_3"),
-            (4, "select.back_yard_spa_pump_4"),
-            (5, "select.back_yard_spa_pump_5"),
-            (6, "select.missing_pump"),
+            (3, "switch.back_yard_spa_pump_3"),
+            (4, "switch.back_yard_spa_pump_4"),
+            (5, "switch.back_yard_spa_pump_5"),
+            (6, "switch.missing_pump"),
         ):
             self.assertEqual(
                 integration._format_pump_state(hass, f"Pump {index}", entity_id),
@@ -723,7 +735,7 @@ class TestIntegrationHelpers(unittest.TestCase):
         self.assertIn(
             "no state history in this window.",
             integration._summarize_state_history(
-                "Pump 2", "select.back_yard_spa_pump_2", []
+                "Pump 2", "switch.back_yard_spa_pump_2", []
             ),
         )
 
@@ -786,7 +798,7 @@ class TestIntegrationHelpers(unittest.TestCase):
                 "select.back_yard_spa_pump_1": _FakeState(
                     "low", {"friendly_name": "Back Yard Spa Pump 1"}
                 ),
-                "select.back_yard_spa_pump_2": _FakeState("unavailable"),
+                "switch.back_yard_spa_pump_2": _FakeState("unavailable"),
             }
         )
         hass.services = _FakeServices()
@@ -797,7 +809,7 @@ class TestIntegrationHelpers(unittest.TestCase):
                 const_mod.CONF_PH_SENSOR: "sensor.ph",
                 const_mod.CONF_ORP_SENSOR: "sensor.orp",
                 const_mod.CONF_PUMP_1: "select.back_yard_spa_pump_1",
-                const_mod.CONF_PUMP_2: "select.back_yard_spa_pump_2",
+                const_mod.CONF_PUMP_2: "switch.back_yard_spa_pump_2",
             },
             options={},
         )
@@ -814,11 +826,11 @@ class TestIntegrationHelpers(unittest.TestCase):
         self.assertEqual(captured["service"], "generate_data")
         instructions = captured["data"]["instructions"]
         self.assertIn("Pump 1 (Back Yard Spa Pump 1): low", instructions)
-        self.assertIn("Pump 2 (select.back_yard_spa_pump_2): unavailable", instructions)
+        self.assertIn("Pump 2 (switch.back_yard_spa_pump_2): unavailable", instructions)
         latest = self._run(memory.async_get_latest_exchange())
         self.assertIn("Pump 1 (Back Yard Spa Pump 1): low", latest["sensor_readings"])
         self.assertIn(
-            "Pump 2 (select.back_yard_spa_pump_2): unavailable",
+            "Pump 2 (switch.back_yard_spa_pump_2): unavailable",
             latest["sensor_readings"],
         )
 
@@ -1184,6 +1196,9 @@ class TestStaticAssets(unittest.TestCase):
             ):
                 self.assertIn(entity_key, section["data"])
                 self.assertIn(entity_key, section["data_description"])
+            self.assertIn("select entity", section["data_description"][const_mod.CONF_PUMP_1])
+            for pump_key in const_mod.CONF_PUMP_ENTITIES[1:]:
+                self.assertIn("switch entity", section["data_description"][pump_key])
 
 
 if __name__ == "__main__":

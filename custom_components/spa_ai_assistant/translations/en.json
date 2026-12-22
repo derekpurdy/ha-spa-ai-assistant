@@ -32,10 +32,10 @@
           "temperature_unit": "Choose whether temperature readings are displayed in Celsius or Fahrenheit.",
           "additional_sensors": "Optional sensors for other spa water readings, such as alkalinity or salt.",
           "pump_1": "Optional select entity reporting Pump 1 state (read-only).",
-          "pump_2": "Optional select entity reporting Pump 2 state (read-only).",
-          "pump_3": "Optional select entity reporting Pump 3 state (read-only).",
-          "pump_4": "Optional select entity reporting Pump 4 state (read-only).",
-          "pump_5": "Optional select entity reporting Pump 5 state (read-only).",
+          "pump_2": "Optional switch entity reporting Pump 2 state (read-only).",
+          "pump_3": "Optional switch entity reporting Pump 3 state (read-only).",
+          "pump_4": "Optional switch entity reporting Pump 4 state (read-only).",
+          "pump_5": "Optional switch entity reporting Pump 5 state (read-only).",
           "heater_1": "Optional sensor reporting Heater 1 state (read-only).",
           "heater_2": "Optional sensor reporting Heater 2 state (read-only)."
         }
@@ -72,10 +72,10 @@
           "temperature_unit": "Choose whether temperature readings are displayed in Celsius or Fahrenheit.",
           "additional_sensors": "Optional sensors for other spa water readings, such as alkalinity or salt.",
           "pump_1": "Optional select entity reporting Pump 1 state (read-only).",
-          "pump_2": "Optional select entity reporting Pump 2 state (read-only).",
-          "pump_3": "Optional select entity reporting Pump 3 state (read-only).",
-          "pump_4": "Optional select entity reporting Pump 4 state (read-only).",
-          "pump_5": "Optional select entity reporting Pump 5 state (read-only).",
+          "pump_2": "Optional switch entity reporting Pump 2 state (read-only).",
+          "pump_3": "Optional switch entity reporting Pump 3 state (read-only).",
+          "pump_4": "Optional switch entity reporting Pump 4 state (read-only).",
+          "pump_5": "Optional switch entity reporting Pump 5 state (read-only).",
           "heater_1": "Optional sensor reporting Heater 1 state (read-only).",
           "heater_2": "Optional sensor reporting Heater 2 state (read-only)."
         }

@@ -5,11 +5,12 @@
 This repository is an independent custom Home Assistant integration named
 `spa_ai_assistant`. Its sidebar panel displays configured pH and ORP sensor
 states, optional water temperature and temperature setpoint paired in one card,
-up to 5 read-only pump `select` entities and 2 optional read-only heater state
-`sensor` entities as configured counts, and additional sensor states. The live
-pump and heater states are included in assessments but not displayed in the
-panel. The integration calls a selected AI Task entity with an optional user
-question and optional manually entered test readings.
+up to 5 read-only pump entities (Pump 1 `select`, Pumps 2–5 `switch`) and 2
+optional read-only heater state `sensor` entities as configured counts, and
+additional sensor states. The live pump and heater states are included in
+assessments but not displayed in the panel. The integration calls a selected AI
+Task entity with an optional user question and optional manually entered test
+readings.
 Product-specific guidance is limited to Arctic Spas, and the project is not
 affiliated with the company.
 
@@ -20,13 +21,14 @@ affiliated with the company.
   the user's optional question, and optional manual results such as alkalinity,
   salt ppm, or combined chlorine. If no question is supplied, request an
   assessment based on current available information.
-- Keep optional water temperature, temperature setpoint, pump (`select`,
-  read-only), and heater state (`sensor`, read-only) selectors in sync across
-  config flow, panel readings, and AI request context. Pair current temperature
-  and setpoint in one card; show configured pump and heater counts in matching
-  reading cards instead of live states, and hide optional values/cards until
-  configured. Convert recognized source temperature units for panel display
-  only; preserve original sensor values and units in AI request context.
+- Keep optional water temperature, temperature setpoint, pump (Pump 1 `select`,
+  Pumps 2–5 `switch`, read-only), and heater state (`sensor`, read-only)
+  selectors in sync across config flow, panel readings, and AI request context.
+  Pair current temperature and setpoint in one card; show configured pump and
+  heater counts in matching reading cards instead of live states, and hide
+  optional values/cards until configured. Convert recognized source temperature
+  units for panel display only; preserve original sensor values and units in AI
+  request context.
 - Color pH and ORP cards with Home Assistant success/warning/error theme
   variables and show range/status captions: pH ideal 7.2–7.6, warning 7.0–7.8,
   critical below 7.0 or above 7.8; ORP ideal 545–755 mV, warning 450–850 mV,

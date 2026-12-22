@@ -19,6 +19,7 @@ from .const import (
     CONF_HEATER_ENTITIES,
     CONF_ORP_SENSOR,
     CONF_PH_SENSOR,
+    CONF_PUMP_1,
     CONF_PUMP_ENTITIES,
     CONF_TEMPERATURE_SETPOINT_SENSOR,
     CONF_TEMPERATURE_UNIT,
@@ -44,7 +45,10 @@ def _entity_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
     additional_sensor_selector = selector.EntitySelector(
         {"filter": {"domain": "sensor"}, "multiple": True}
     )
-    pump_selector = selector.EntitySelector({"filter": {"domain": "select"}})
+    pump_1_selector = selector.EntitySelector({"filter": {"domain": "select"}})
+    pump_switch_selector = selector.EntitySelector(
+        {"filter": {"domain": "switch"}}
+    )
     temperature_unit_selector = selector.SelectSelector(
         {
             "options": [
@@ -93,6 +97,11 @@ def _entity_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
         ): additional_sensor_selector,
     }
     for pump_key in CONF_PUMP_ENTITIES:
+        pump_selector = (
+            pump_1_selector
+            if pump_key == CONF_PUMP_1
+            else pump_switch_selector
+        )
         schema_fields[optional_entity(pump_key)] = pump_selector
     for heater_key in CONF_HEATER_ENTITIES:
         schema_fields[optional_entity(heater_key)] = sensor_selector

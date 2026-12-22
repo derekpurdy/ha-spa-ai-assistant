@@ -35,8 +35,10 @@ Add **Spa AI Assistant** from
 **Settings > Devices & services > Add integration**. Select the AI Task entity
 and the pH and ORP sensor entities.
 You can optionally select water temperature and temperature setpoint sensors,
-other spa water sensors, up to 5 pump `select` entities (read-only, such as
-`select.back_yard_spa_pump_1`), and up to 2 heater state `sensor` entities
+other spa water sensors, up to 5 pump entities (Pump 1 as a read-only `select`,
+such as `select.back_yard_spa_pump_1`, and Pumps 2–5 as read-only `switch`
+entities, such as `switch.back_yard_spa_pump_2`), and up to 2 heater state
+`sensor` entities
 (read-only, such as `sensor.back_yard_spa_heater_1_state`). The integration
 will then appear in the sidebar.
 

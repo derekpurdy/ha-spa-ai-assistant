@@ -12,7 +12,8 @@ and is not affiliated with Arctic Spas.
   integration and its Home Assistant dependencies.
 - `config_flow.py` collects and edits the AI Task, pH, ORP, optional water
   temperature and setpoint, temperature display unit, additional sensor
-  entity IDs, up to 5 optional read-only pump `select` entity IDs, and up to 2
+  entity IDs, up to 5 optional read-only pump entity IDs (Pump 1 `select`,
+  Pumps 2–5 `switch`), and up to 2
   optional read-only heater state `sensor` entity IDs.
 - `online_references.py` fetches bounded excerpts from fixed official Arctic
   Spas owner-manual and water-care URLs.
@@ -77,7 +78,8 @@ and is not affiliated with Arctic Spas.
 - Limit product-specific advice to Arctic Spas products. Do not recommend or
   provide instructions for other brands; politely decline unrelated requests.
 - Keep all water sensor and heater state selectors limited to `sensor` entities,
-  pump selectors limited to `select` entities (read-only), and the AI selector
+  Pump 1 selector limited to `select` entities and Pump 2–5 selectors limited
+  to `switch` entities (all read-only), and the AI selector
   limited to AI Task entities that support data generation.
 - Keep the options flow synchronized with the panel configuration and service.
 - Keep user-facing text in `translations/en.json` and service metadata in

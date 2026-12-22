@@ -7,8 +7,8 @@ Before changing the integration, inspect the related config flow, service,
 panel, translations, and README together. Keep the configured AI Task and
 sensor entity IDs consistent across all of them. Preserve configured optional
 water temperature and setpoint sensors, the Celsius/Fahrenheit display
-preference, other water sensors, up to 5 optional read-only pump `select`
-entities, and up to 2 optional read-only heater state `sensor` entities.
+preference, other water sensors, up to 5 optional read-only pump entities
+(Pump 1 `select`, Pumps 2–5 `switch`), and up to 2 optional read-only heater state `sensor` entities.
 Preserve an optional user question and
 manually entered readings in the AI request contract. Convert recognized
 temperature units only in the panel; keep original sensor values and units in
