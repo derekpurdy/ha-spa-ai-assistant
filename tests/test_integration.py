@@ -1219,6 +1219,7 @@ class TestStaticAssets(unittest.TestCase):
             self.assertIn(required_key, manifest)
             self.assertTrue(manifest[required_key])
         self.assertEqual(manifest["dependencies"], sorted(manifest["dependencies"]))
+        self.assertEqual(manifest["after_dependencies"], ["recorder"])
 
         hacs_config = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
         self.assertTrue(hacs_config.get("name"))
@@ -1229,6 +1230,8 @@ class TestStaticAssets(unittest.TestCase):
         self.assertIn("home-assistant/actions/hassfest@master", workflow)
         self.assertIn("hacs/action@main", workflow)
         self.assertIn("category: integration", workflow)
+        self.assertIn('FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"', workflow)
+        self.assertIn('node-version: "24"', workflow)
 
 
 if __name__ == "__main__":

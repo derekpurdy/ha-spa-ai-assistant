@@ -129,6 +129,9 @@ and is not affiliated with Arctic Spas.
 - Run `python3 -m unittest discover -s tests -v` to verify backend memory,
   service helpers, and static asset invariants.
 - Validate JSON files and run `git diff --check`.
+- Always use Node.js 24 (`FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"`,
+  `node-version: "24"`, and Node 24-compatible action versions) for HACS checks
+  and GitHub Actions validation workflows.
 - When a Home Assistant test environment is available, cover config flow,
   entity selection, service response/error behavior, and panel registration.
 

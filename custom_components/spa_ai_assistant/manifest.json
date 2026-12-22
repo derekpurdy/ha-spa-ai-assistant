@@ -1,6 +1,7 @@
 {
   "domain": "spa_ai_assistant",
   "name": "Spa AI Assistant",
+  "after_dependencies": ["recorder"],
   "codeowners": ["@derekpurdy"],
   "config_flow": true,
   "dependencies": ["ai_task", "frontend", "http", "panel_custom"],

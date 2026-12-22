@@ -28,3 +28,7 @@ assistance to Arctic Spas products; do not recommend other brands.
 Have the selected AI Task entity finish water-care advice with a brief,
 friendly wish that the user enjoys their spa time, after the practical
 guidance. Do not add spa-related sign-offs to developer or maintenance replies.
+
+Always use Node.js 24 (`FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"`,
+`node-version: "24"`, and Node 24-compatible action versions) for HACS checks
+and GitHub Actions validation workflows.

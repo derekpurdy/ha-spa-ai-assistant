@@ -94,6 +94,9 @@ affiliated with the company.
 - Run Python syntax checks, `python3 -m unittest discover -s tests -v`, and
   `git diff --check`.
 - Run `node --check` for the panel when Node.js is available.
+- Always use Node.js 24 (`FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"`,
+  `node-version: "24"`, and Node 24-compatible action versions) for HACS checks
+  and GitHub Actions validation workflows.
 - Add focused tests for new behavior when a Home Assistant test environment is
   present.
 - Update `README.md` for user-visible changes.
