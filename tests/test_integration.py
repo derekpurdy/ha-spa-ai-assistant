@@ -1200,6 +1200,36 @@ class TestStaticAssets(unittest.TestCase):
             for pump_key in const_mod.CONF_PUMP_ENTITIES[1:]:
                 self.assertIn("switch entity", section["data_description"][pump_key])
 
+    def test_manifest_and_marketplace_validation_invariants(self):
+        manifest = json.loads(
+            (COMPONENT_DIR / "manifest.json").read_text(encoding="utf-8")
+        )
+        keys = list(manifest.keys())
+        self.assertEqual(keys[:2], ["domain", "name"])
+        self.assertEqual(keys[2:], sorted(keys[2:]))
+        self.assertEqual(manifest["domain"], COMPONENT_DIR.name)
+        for required_key in (
+            "domain",
+            "name",
+            "codeowners",
+            "documentation",
+            "issue_tracker",
+            "version",
+        ):
+            self.assertIn(required_key, manifest)
+            self.assertTrue(manifest[required_key])
+        self.assertEqual(manifest["dependencies"], sorted(manifest["dependencies"]))
+
+        hacs_config = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
+        self.assertTrue(hacs_config.get("name"))
+
+        workflow_path = ROOT / ".github" / "workflows" / "validate.yaml"
+        self.assertTrue(workflow_path.is_file())
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertIn("home-assistant/actions/hassfest@master", workflow)
+        self.assertIn("hacs/action@main", workflow)
+        self.assertIn("category: integration", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
